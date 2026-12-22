@@ -1,7 +1,7 @@
 """Paths, environment variables, and constants shared across Basis."""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -13,6 +13,7 @@ DATA_DIR = PROJECT_ROOT / "data"
 BRONZE_DIR = DATA_DIR / "bronze"
 SILVER_DIR = DATA_DIR / "silver"
 GOLD_DIR = DATA_DIR / "gold"
+AGENT_DIR = DATA_DIR / "agent"
 
 # Storage, prices and weather all start here. The first weekly storage change
 # is for the week ending 2010-01-08, so weather from January 1 covers it.
@@ -120,3 +121,50 @@ def get_eia_api_key() -> str:
     if not key:
         raise RuntimeError("EIA_API_KEY is not set. Copy .env.example to .env and add your key.")
     return key
+
+
+# The assistant talks to any OpenAI-compatible API. These defaults are Google's
+# free plan, checked on 2026-12-22. Each one can be replaced in .env.
+LLM_DEFAULTS = {
+    "LLM_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "SMALL_MODEL": "gemini-3.5-flash-lite",
+    "FRONTIER_MODEL": "gemini-3.8-flash",
+    "EMBEDDING_MODEL": "gemini-embedding-001",
+}
+
+# Dollars per million tokens (input, output) on Google's PAID plan, from
+# https://ai.google.dev/gemini-api/docs/pricing, read on 2026-12-22. The free
+# plan charges nothing. We use these only to estimate what an answer would cost.
+# gemini-3.8-flash is the price from January 1, 2027. Until then it is half that.
+LLM_PRICES = {
+    "gemini-3.5-flash-lite": (0.30, 2.50),
+    "gemini-3.8-flash": (1.50, 7.50),
+    "gemini-embedding-001": (0.15, 0.0),
+}
+
+
+@dataclass(frozen=True)
+class LlmSettings:
+    base_url: str
+    api_key: str = field(repr=False)  # so that printing the settings never shows it
+    small_model: str
+    frontier_model: str
+    embedding_model: str
+
+
+def get_llm_settings() -> LlmSettings:
+    """Return the assistant's settings from the environment, or from .env."""
+    load_dotenv(PROJECT_ROOT / ".env")
+    key = os.environ.get("LLM_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("LLM_API_KEY is not set. Add it to .env. See README, Ask Basis.")
+    chosen = {
+        name: os.environ.get(name, "").strip() or default for name, default in LLM_DEFAULTS.items()
+    }
+    return LlmSettings(
+        base_url=chosen["LLM_BASE_URL"].rstrip("/"),
+        api_key=key,
+        small_model=chosen["SMALL_MODEL"],
+        frontier_model=chosen["FRONTIER_MODEL"],
+        embedding_model=chosen["EMBEDDING_MODEL"],
+    )
