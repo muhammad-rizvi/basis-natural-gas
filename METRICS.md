@@ -72,3 +72,20 @@ MAE by calendar year:
 2015 covers only its last 6 weeks.
 
 EIA later corrected 69 of the 565 original weeks. Without the original figures, the MAE of the 5-year average, ridge with the 5-year trailing normal, and ridge with actual weather was 30.4, 29.4 and 17.0. So the revisions hardly change the scores.
+
+## Excel storage model
+
+Measured on 2026-12-22 at the starting inputs in `models_excel/storage_valuation.xlsx`: 10 Bcf, $3.35 per MMBtu in summer and winter, $0.64 per MMBtu fee, 8% discount rate. The site is made up and most of its inputs are assumptions, so these are results of a model, not of a real trade.
+
+| What | Result | Cell |
+|---|---|---|
+| NPV | -$8.04 million | Results C5 |
+| Price gap needed to break even | $0.83 per MMBtu | Results C15 |
+| The same with the fee already paid | $0.17 per MMBtu | Results C16 |
+| NPV range in the table (gap $0.00 to $3.00, 5 to 15 Bcf) | -$11.32 to $21.32 million | Results D25:H31 |
+| Average summer to winter price gap, 16 storage years, 2010-11 to 2025-26 | $0.00 per MMBtu | History Q22 |
+| Middle (median) price gap | $0.22 per MMBtu | History Q23 |
+| Years with a positive NPV | 4 of 16 | History Q26 |
+| Best and worst year | $6.12 million (2024-25), -$45.43 million (2022-23) | History R24, R25 |
+
+The prices come from EIA's public spreadsheet of the same series (RNGWHHD). To compare them with the download above: `python models_excel/build_storage_model.py --check`. To check the results against a separate calculation: `pytest tests/test_storage_model.py`, which needs LibreOffice.

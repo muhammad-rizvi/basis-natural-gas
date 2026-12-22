@@ -26,4 +26,6 @@ jobs:
           distribution: temurin
           java-version: "17"
       - run: python -m pip install -e ".[dev,spark]"
+      # Recalculates the Excel model, so its formulas are tested and not only its layout.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc
       - run: pytest
