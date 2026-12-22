@@ -2,7 +2,7 @@
 
 A natural gas market dashboard and forecast built on public EIA and weather data.
 
-Work in progress. So far this repository downloads the raw data, builds clean weekly tables from it, and checks them.
+Work in progress. So far this repository downloads the raw data, builds clean weekly tables from it, checks them, and shows them in a dashboard.
 
 ## Setup
 
@@ -121,5 +121,37 @@ Each row has `period_end`, the day the number describes, and `release_date`, the
 - City weights are 2020 Census metro populations. Population is a simple stand-in for gas demand, and six cities do not cover the whole country.
 - ERA5 is a weather model's estimate for an area about 25 km wide, so it will not match a city's weather station exactly.
 - Open-Meteo sets day boundaries without adjusting for daylight saving changes, so a day can be off by an hour.
+
+## Open the dashboard
+
+```bash
+streamlit run dashboard/app.py
+```
+
+It opens at http://localhost:8501. Press Control-C in the terminal to stop it. It reads the gold tables on every page load, so after building new tables, refresh the page.
+
+| Tab | Shows |
+|---|---|
+| This week | Lower 48 level, gap to the 5-year average, net change and price, then every region |
+| Storage | One region's past 52 weeks against last year and the 5-year range (Bcf) |
+| Weather | Weekly net change (Bcf) with heating and cooling degree days (°F) |
+| Price | Henry Hub weekly average ($/MMBtu) against the storage surplus or deficit (Bcf), one dot per week since 2015 |
+
+- **Each number belongs to the week on the page.** Storage can come out a day before the weather for the same week. The cards then show the new storage week, and the Weather and Price tabs stay on the week before. If a week's price is not out, its card says so instead of showing an older price.
+- **"This year" is the past 52 weeks,** not January to December, so the chart is never nearly empty in January.
+- **Bcf and degree days share one axis.** With two axes, either one could be stretched until the lines seem to match.
+- **A warning appears** when a newer storage report is out and has not been downloaded.
+
+Screenshots from December 22, 2026:
+
+![This week tab: four cards for the Lower 48 and a table of every region](docs/screenshots/this_week.png)
+
+![Storage tab: South Central storage against last year and the 5-year range](docs/screenshots/storage.png)
+
+![Weather tab: weekly net change as bars with degree days as lines](docs/screenshots/weather.png)
+
+![Price tab: Henry Hub price against the storage surplus or deficit](docs/screenshots/price.png)
+
+`src/basis/charts.py` prepares the numbers and charts, and `dashboard/app.py` arranges them on the page.
 
 Weather data by [Open-Meteo](https://open-meteo.com), based on ERA5, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Degree days are computed from it.

@@ -10,6 +10,7 @@ readme = "README.md"
 # Developed on 3.12. 3.11 is the oldest version we support, and CI tests both.
 requires-python = ">=3.11"
 dependencies = [
+    "altair",
     "duckdb",
     "openpyxl",
     "pandas",
