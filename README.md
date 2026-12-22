@@ -2,7 +2,7 @@
 
 A natural gas market dashboard and forecast built on public EIA and weather data.
 
-Work in progress. So far this repository downloads the raw data, builds clean weekly tables from it, checks them, and shows them in a dashboard.
+Work in progress. So far this repository downloads the raw data, builds clean weekly tables from it, checks them, forecasts the next storage report, and shows it all in a dashboard.
 
 ## Setup
 
@@ -32,6 +32,7 @@ It prints the matching storage and Henry Hub series and saves nothing.
 ```bash
 python -m basis.ingest_eia
 python -m basis.ingest_weather
+python -m basis.ingest_originals
 ```
 
 The files go to `data/bronze/`, which git ignores. Running a command again adds only new or revised rows.
@@ -39,6 +40,7 @@ The files go to `data/bronze/`, which git ignores. Running a command again adds 
 | Folder | Contents | One row per |
 |---|---|---|
 | `eia_storage` | Working gas in storage, Lower 48 and five regions (Bcf) | series and week |
+| `eia_storage_originals` | The same levels as EIA first published them, since June 2015 (Bcf) | series and week |
 | `eia_henry_hub` | Henry Hub spot price ($/MMBtu) | trading day |
 | `weather` | High, low, heating and cooling degree days (°F, base 65) | city and day |
 
@@ -114,7 +116,7 @@ Each row has `period_end`, the day the number describes, and `release_date`, the
 
 ### Known limits
 
-- EIA sends today's version of each number, which can include corrections made after the first release. **The backtest will have this limit:** for weeks before the first download on December 22, 2026, it sees the revised level, not the one traders saw that day. From the first download on, `data/bronze/` is append-only: a revision is saved as a new file next to the original. For example, for the week ending March 20, 2026, EIA first published 1,829 Bcf for the Lower 48 and now gives 1,818.
+- EIA's API sends today's version of each number, which can include corrections made after the first release. The weekly tables and most of the dashboard use that version. The backtest replaces it with EIA's original figures, as [described below](#limits-of-the-backtest). From the first download on December 22, 2026, `data/bronze/` is append-only: a revision is saved as a new file next to the original. For example, for the week ending March 20, 2026, EIA first published 1,829 Bcf for the Lower 48 and now gives 1,818.
 - One-off changes to the release schedule before 2025 are not included.
 - The Henry Hub rule assumes that EIA's current weekly update pattern also held in earlier years.
 - Henry Hub has no rows for weekends and holidays, and none are filled in. A trading day that EIA lists without a price is stored without one.
@@ -122,19 +124,83 @@ Each row has `period_end`, the day the number describes, and `release_date`, the
 - ERA5 is a weather model's estimate for an area about 25 km wide, so it will not match a city's weather station exactly.
 - Open-Meteo sets day boundaries without adjusting for daylight saving changes, so a day can be off by an hour.
 
+## Forecast the next storage report
+
+```bash
+python -m basis.forecast
+```
+
+This tests the forecast on every week since November 2015, prints the scores, forecasts the next report, and saves both to `data/gold/`. It takes a minute or two.
+
+The target is the weekly net change in Lower 48 storage: positive when gas goes in, negative when it comes out.
+
+| Forecast | How it works |
+|---|---|
+| 5-year average change (baseline) | The average change in the same calendar week of the previous five years |
+| Same as last week (baseline) | Repeats the newest published change |
+| Ridge | Linear regression that keeps its weights small |
+| Boosting | Many small decision trees, each correcting the ones before it |
+
+Both models use the week's heating and cooling degree days, the storage level before the week, the previous week's change, and the time of year. Their settings were fixed before testing and never tuned on the results.
+
+### Walk-forward backtest
+
+For each week, the code goes back to the day after the previous storage report. It keeps only the numbers released before that day, trains on them, predicts the week, and moves on to the next one. That gives 578 forecasts, each made without seeing its own future.
+
+- **Hidden, not just avoided:** the later rows are removed before any feature is computed. A test replaces everything released later with nonsense and checks that no forecast moves.
+- **Training stops two weeks before the target.** The storage report for the week in between is out, but its weather is not.
+- **Scaling** is learned again each week, from the training rows only.
+- **Corrected numbers** are seen as first published until the correction came out. Forecasts are scored against the change EIA first published.
+- **Weeks before November 20, 2015** are used only for training. EIA switched to today's five regions that month.
+
+### Results
+
+Average miss (MAE) and root mean squared error (RMSE, which punishes big misses more), in Bcf. Lower is better. Weeks ending November 20, 2015 to December 11, 2026.
+
+| Forecast | All 578 weeks, MAE | RMSE | Heating season, MAE | RMSE | Injection season, MAE | RMSE |
+|---|---|---|---|---|---|---|
+| Baseline: 5-year average change | 30.5 | 43.9 | 48.0 | 62.1 | 17.8 | 23.1 |
+| Baseline: same as last week | 34.5 | 50.9 | 56.4 | 73.4 | 18.7 | 24.2 |
+| Ridge, 5-year trailing normal weather | 29.5 | 42.9 | 46.9 | 60.7 | 17.0 | 22.6 |
+| Boosting, 5-year trailing normal weather | 29.1 | 43.4 | 47.6 | 62.3 | 15.8 | 21.0 |
+| Ridge, actual weather | 17.0 | 22.7 | 20.8 | 27.2 | 14.3 | 18.8 |
+| Boosting, actual weather | 15.6 | 21.2 | 19.9 | 26.4 | 12.5 | 16.4 |
+
+Heating season is November to March (242 weeks). Injection season is April to October (336 weeks).
+
+- **Without knowing the week's weather, the models barely beat the 5-year average.** Ridge is better by 1 Bcf, and closer in only 52% of weeks. It loses to the average in 2015, 2018, 2020, 2025 and 2026.
+- **With the week's actual weather, ridge's average miss falls by 44% against the 5-year average.** Nobody has that weather when these forecasts are made, so this shows what a perfect weather forecast would be worth. It is not a result to expect in real use.
+- **Boosting beats ridge by 1.5 Bcf with actual weather** and by 0.4 without. It has the larger RMSE without actual weather.
+- **The biggest misses are extreme cold.** In the week ending February 19, 2021, 338 Bcf left storage. Ridge predicted 242 even with the actual weather.
+
+[METRICS.md](METRICS.md) has every year separately.
+
+### Limits of the backtest
+
+- **Weather:** the "actual weather" rows use the real weather of the week being predicted. A real forecast would use a weather forecast, which has errors, and Basis does not have one yet. The "5-year trailing normal" rows use nothing from the future.
+- **EIA revisions:** the API gives corrected numbers. We add [EIA's file of original estimates](https://ir.eia.gov/ngs/revisions.html), which starts in June 2015. It shows that 69 of its 565 weeks were later corrected, by up to 14 Bcf. Three gaps remain. Levels before June 2015 are today's version. The file does not date its corrections, so we count each one as public from the next regular report. And it ends on April 10, 2026, because EIA updates it only after a correction, so we assume later weeks have none.
+- **LNG exports are not modeled.** They grew a lot over these years, and so did gas production. The models see neither, only their effect on recent storage changes.
+- **Reclassified gas counts as a change.** EIA sometimes relabels gas without moving it. In the week ending June 11, 2021, 51 Bcf left the total this way, so storage rose by only 16 Bcf. No forecast could see that coming, and we left the week in.
+- **Weather history** is ERA5 as it stands today. The release rule assumes that it was available after 7 days in every year.
+
+### The live forecast
+
+The forecast for the next report uses real weather for the days that are already out, and the 5-year trailing normal for the rest. On December 22, 2026, that was 4 of 7 days, and ridge predicted -63 Bcf for the week ending December 18, against -109 for the 5-year average change. The average miss shown next to it comes from the backtest without actual weather.
+
 ## Open the dashboard
 
 ```bash
 streamlit run dashboard/app.py
 ```
 
-It opens at http://localhost:8501. Press Control-C in the terminal to stop it. It reads the gold tables on every page load, so after building new tables, refresh the page.
+It opens at http://localhost:8501. Press Control-C in the terminal to stop it. It reads the gold tables on every page load, so after building new tables, refresh the page. The Forecast tab needs `python -m basis.forecast` first.
 
 | Tab | Shows |
 |---|---|
 | This week | Lower 48 level, gap to the 5-year average, net change and price, then every region |
 | Storage | One region's past 52 weeks against last year and the 5-year range (Bcf) |
 | Weather | Weekly net change (Bcf) with heating and cooling degree days (°F) |
+| Forecast | The next report's forecast, past forecasts against what happened, and the average miss (Bcf) |
 | Price | Henry Hub weekly average ($/MMBtu) against the storage surplus or deficit (Bcf), one dot per week since 2015 |
 
 - **Each number belongs to the week on the page.** Storage can come out a day before the weather for the same week. The cards then show the new storage week, and the Weather and Price tabs stay on the week before. If a week's price is not out, its card says so instead of showing an older price.
@@ -149,6 +215,8 @@ Screenshots from December 22, 2026:
 ![Storage tab: South Central storage against last year and the 5-year range](docs/screenshots/storage.png)
 
 ![Weather tab: weekly net change as bars with degree days as lines](docs/screenshots/weather.png)
+
+![Forecast tab: next week's forecast, past forecasts against actual changes, and scores](docs/screenshots/forecast.png)
 
 ![Price tab: Henry Hub price against the storage surplus or deficit](docs/screenshots/price.png)
 

@@ -59,8 +59,8 @@ def market_holidays():
 # Silver
 
 
-def latest_versions(rows, keys, values):
-    """Keep the newest version of each record and give it an honest release date.
+def dated_versions(rows, keys, values):
+    """Return every version of each record, oldest first, with honest release dates.
 
     A revised number was not public on the original release date. All we know is
     that it was public by the time we downloaded it, so a revised record gets
@@ -83,7 +83,13 @@ def latest_versions(rows, keys, values):
     rows["revised"] = rows["version"] > 0
     later = rows[["release_date"]].assign(seen=first_seen).max(axis=1)
     rows["release_date"] = rows["release_date"].where(~rows["revised"], later)
-    return rows.drop_duplicates(keys, keep="last").reset_index(drop=True)
+    return rows
+
+
+def latest_versions(rows, keys, values):
+    """Keep only the newest version of each record."""
+    versions = dated_versions(rows, keys, values)
+    return versions.drop_duplicates(keys, keep="last").reset_index(drop=True)
 
 
 def silver_storage(raw):

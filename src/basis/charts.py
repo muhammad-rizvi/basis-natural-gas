@@ -206,6 +206,44 @@ def weather_chart(rows):
     ).properties(height=420)
 
 
+def forecast_chart(rows):
+    """What really happened as bars, with three forecasts of it as lines."""
+    lines = {
+        "five_year_avg_change": ("5-year average change", ORANGE),
+        "ridge_normal_weather": ("Ridge, 5-year trailing normal weather", BLUE),
+        "ridge_actual_weather": ("Ridge, actual weather (not available in advance)", GREEN),
+    }
+    colors = _colors([("What happened", LIGHT_GRAY), *lines.values()])
+    title = "Net change in storage (Bcf)"
+    base = alt.Chart(rows).encode(x=alt.X("period_end:T", axis=DATE_AXIS))
+    bars = (
+        base.transform_calculate(
+            series="'What happened'",
+            zero="0",
+            start="timeOffset('day', datum.period_end, -3)",
+            end="timeOffset('day', datum.period_end, 3)",
+        )
+        .mark_bar()
+        .encode(
+            x=alt.X("start:T", axis=DATE_AXIS),
+            x2="end:T",
+            y=alt.Y("net_change_bcf:Q", title=title),
+            y2="zero:Q",
+            color=colors,
+        )
+    )
+    drawn = [
+        base.transform_calculate(series=f"'{name}'")
+        .mark_line(strokeWidth=2)
+        .encode(y=f"{column}:Q", color=colors)
+        for column, (name, _) in lines.items()
+    ]
+    tooltip = [DATE_TOOLTIP, _bcf("net_change_bcf", "What happened (Bcf)", signed=True)]
+    tooltip += [_bcf(column, f"{name} (Bcf)", signed=True) for column, (name, _) in lines.items()]
+    zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color=GRAY).encode(y="y:Q")
+    return alt.layer(bars, zero, *drawn, _hover_line(rows, tooltip)).properties(height=420)
+
+
 def price_chart(rows):
     """One dot per week: storage surplus or deficit against the Henry Hub price."""
     kinds = {"Earlier weeks": LIGHT_GRAY, "Past 52 weeks": BLUE, "Newest week": ORANGE}

@@ -53,6 +53,16 @@ def storage():
     return pd.DataFrame(rows)
 
 
+def originals(corrected):
+    """Return EIA's original figures: the same as storage(), except these Lower 48 weeks."""
+    rows = storage()
+    rows = rows[rows["period_end"] >= "2015-06-19"].assign(explanation="")
+    total = rows["series_id"] == config.STORAGE_SERIES[0].series_id
+    for period_end, level in corrected.items():
+        rows.loc[total & (rows["period_end"] == period_end), "value"] = str(level)
+    return rows
+
+
 def henry_hub():
     rows = []
     for n, day in enumerate(pd.bdate_range("2010-01-04", LAST_DAY)):

@@ -15,6 +15,7 @@ dependencies = [
     "openpyxl",
     "pandas",
     "pyarrow",
+    "python-calamine",
     "python-dotenv",
     "requests",
     "scikit-learn",

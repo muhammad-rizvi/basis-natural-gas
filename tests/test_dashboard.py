@@ -5,7 +5,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 import made_up_bronze as made_up
-from basis import charts, config, transforms
+from basis import charts, config, forecast, transforms
 
 APP = str(config.PROJECT_ROOT / "dashboard" / "app.py")
 NEWEST = pd.Timestamp(made_up.LAST_DAY)
@@ -105,3 +105,20 @@ def test_without_tables_the_app_says_what_to_run(tmp_path, monkeypatch):
     app = AppTest.from_file(APP, default_timeout=30).run()
     assert not app.exception
     assert "python -m basis.transforms" in app.error[0].value
+
+
+def test_forecast_tab(gold, tmp_path, monkeypatch):
+    app = open_app(gold, tmp_path, monkeypatch)
+    assert "python -m basis.forecast" in app.info[0].value
+
+    history = forecast.history(made_up.storage(), made_up.originals({}), made_up.weather())
+    results = forecast.walk_forward(*history, first_week=pd.Timestamp("2016-04-01"))
+    upcoming = forecast.next_week(*history, date(2016, 7, 1))
+    app = open_app(
+        {**gold, "forecast_backtest": results, "forecast_next": upcoming}, tmp_path, monkeypatch
+    )
+    assert not app.info
+    assert cards(app)["Ridge forecast"] == f"{upcoming['ridge_normal_weather'][0]:+,.0f} Bcf"
+    assert any("week ending July 1, 2016" in title.value for title in app.subheader)
+    chart = charts.forecast_chart(results).to_json()
+    assert "Net change in storage (Bcf)" in chart

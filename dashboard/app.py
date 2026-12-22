@@ -1,4 +1,4 @@
-"""Phase 3: the Basis dashboard. It only reads the gold tables.
+"""The Basis dashboard. It only reads the gold tables.
 
 Run with: streamlit run dashboard/app.py
 """
@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 import streamlit as st
 
-from basis import charts, config, transforms
+from basis import charts, config, forecast, transforms
 
 REGIONS = [series.name for series in config.STORAGE_SERIES]
 PERIODS = {"1 year": 52, "3 years": 156, "5 years": 260}
@@ -187,6 +187,57 @@ def price(gold):
         show_table(rows.iloc[::-1], ["period_end", "surplus_bcf", "henry_hub_avg", "price_days"])
 
 
+def forecasts(gold):
+    try:
+        tables = transforms.load(config.GOLD_DIR, ["forecast_backtest", "forecast_next"])
+    except RuntimeError:
+        st.info("There is no forecast yet. Run python -m basis.forecast")
+        return
+    results, upcoming = tables["forecast_backtest"], tables["forecast_next"].iloc[0]
+    week = upcoming["period_end"]
+    st.subheader(f"Lower 48: forecast for the week ending {long_date(week)}")
+    if week <= gold["storage_weekly"]["period_end"].max():
+        st.warning("This week's report is already out. Run python -m basis.forecast again.")
+    ridge, average, miss = st.columns(3)
+    ridge.metric("Ridge forecast", f"{upcoming['ridge_normal_weather']:+,.0f} Bcf", border=True)
+    average.metric(
+        "5-year average change", f"{upcoming['five_year_avg_change']:+,.0f} Bcf", border=True
+    )
+    miss.metric(
+        "Average miss in this season",
+        f"{forecast.typical_miss(results, upcoming):,.0f} Bcf",
+        help="How far ridge was off on average in past weeks, with none of the week's weather.",
+        border=True,
+    )
+    st.markdown(
+        f"Made on {long_date(upcoming['forecast_date'])} with real weather for "
+        f"{upcoming['real_weather_days']} of the week's 7 days. The other days use the 5-year "
+        "trailing normal, because Basis has no weather forecast."
+    )
+
+    st.subheader("Past forecasts against what happened")
+    period = st.radio("Show", list(PERIODS), horizontal=True, key="forecast_period")
+    rows = results.tail(PERIODS[period])
+    st.altair_chart(charts.forecast_chart(rows), width="stretch")
+    st.caption(
+        "Bars show how much gas really went into storage (above zero) or came out (below zero). "
+        "Each line is a forecast for that week, made by a model that had only seen earlier "
+        "weeks. The green line was also given the week's real weather, which nobody has in "
+        "advance, so read it as the best case. Unit: billion cubic feet (Bcf)."
+    )
+
+    st.subheader("Average miss (Bcf), lower is better")
+    scores = forecast.scorecard(results)
+    table = scores.pivot(index="forecast", columns="period", values="mae")
+    table = table.loc[list(forecast.FORECASTS.values()), scores["period"].unique()]
+    st.dataframe(table.rename_axis("Forecast").style.format("{:.1f}"), width="stretch")
+    st.caption(
+        f"{len(results)} weekly forecasts, {long_date(results['period_end'].min())} to "
+        f"{long_date(results['period_end'].max())}. Baselines are simple guesses that a model "
+        "has to beat to be worth using."
+    )
+
+
 def main():
     st.set_page_config(page_title="Basis: U.S. natural gas", layout="wide")
     st.title("Basis")
@@ -199,7 +250,13 @@ def main():
     except RuntimeError as error:
         st.error(str(error))
         st.stop()
-    views = {"This week": this_week, "Storage": storage, "Weather": weather, "Price": price}
+    views = {
+        "This week": this_week,
+        "Storage": storage,
+        "Weather": weather,
+        "Forecast": forecasts,
+        "Price": price,
+    }
     for tab, view in zip(st.tabs(list(views)), views.values(), strict=True):
         with tab:
             view(gold)

@@ -32,3 +32,43 @@ The 3 Bcf tolerance for net change was set after seeing the data: a 2 Bcf limit 
 Checked against EIA's report for the week ending March 20, 2026: the year-ago level and 5-year average match for the Lower 48 and all five regions after rounding. The levels match except for the Lower 48 and Mountain, which EIA has since revised down by 11 Bcf.
 
 Checked against EIA's report for the week ending December 11, 2026: the Lower 48 level matches at 3,756 Bcf. Basis puts it 6.3% above the 5-year average and EIA 6.2%, because EIA's API has lowered the December 2025 levels since they were first published. With the first published levels, Basis also gives 6.2%. Command: `pytest -k december_11`.
+
+## Storage forecast
+
+Measured on 2026-12-22 from the download above plus 3,390 original storage figures (`python -m basis.ingest_originals`, 565 weeks, 2015-06-19 to 2026-04-10). Command: `python -m basis.forecast`. It prints every number below except the share of weeks. A later download adds weeks, so the scores will move a little.
+
+578 walk-forward forecasts of the Lower 48 weekly net change, weeks ending 2015-11-20 to 2026-12-11. All numbers are in Bcf.
+
+| Forecast | MAE | RMSE | MAE, Nov-Mar (242) | RMSE, Nov-Mar | MAE, Apr-Oct (336) | RMSE, Apr-Oct |
+|---|---|---|---|---|---|---|
+| Baseline: 5-year average change | 30.5 | 43.9 | 48.0 | 62.1 | 17.8 | 23.1 |
+| Baseline: same as last week | 34.5 | 50.9 | 56.4 | 73.4 | 18.7 | 24.2 |
+| Ridge, 5-year trailing normal weather | 29.5 | 42.9 | 46.9 | 60.7 | 17.0 | 22.6 |
+| Boosting, 5-year trailing normal weather | 29.1 | 43.4 | 47.6 | 62.3 | 15.8 | 21.0 |
+| Ridge, actual weather (not available in advance) | 17.0 | 22.7 | 20.8 | 27.2 | 14.3 | 18.8 |
+| Boosting, actual weather (not available in advance) | 15.6 | 21.2 | 19.9 | 26.4 | 12.5 | 16.4 |
+
+"Actual weather" uses the real weather of the predicted week. It measures the value of a perfect weather forecast and must not be quoted without saying so. The rows with the 5-year trailing normal use only what was public.
+
+Ridge without actual weather was closer than the 5-year average change in 52% of weeks.
+
+MAE by calendar year:
+
+| Year | 5-year average | Last week | Ridge, 5-year trailing normal | Boosting, 5-year trailing normal | Ridge, actual | Boosting, actual |
+|---|---|---|---|---|---|---|
+| 2015 | 45.6 | 26.8 | 45.9 | 44.2 | 12.3 | 22.4 |
+| 2016 | 33.5 | 30.9 | 29.1 | 29.0 | 14.7 | 13.1 |
+| 2017 | 31.4 | 38.5 | 30.5 | 31.4 | 15.8 | 18.5 |
+| 2018 | 28.1 | 38.2 | 32.0 | 31.4 | 19.7 | 18.3 |
+| 2019 | 30.4 | 33.8 | 26.8 | 26.0 | 15.0 | 14.5 |
+| 2020 | 24.8 | 28.5 | 25.2 | 26.3 | 19.8 | 16.7 |
+| 2021 | 29.6 | 36.6 | 28.1 | 28.7 | 17.1 | 16.6 |
+| 2022 | 30.6 | 31.6 | 28.8 | 29.4 | 16.1 | 16.2 |
+| 2023 | 30.3 | 32.7 | 27.0 | 27.0 | 15.1 | 12.9 |
+| 2024 | 34.0 | 33.8 | 30.1 | 29.8 | 20.0 | 16.0 |
+| 2025 | 33.2 | 41.8 | 36.4 | 32.2 | 20.0 | 16.1 |
+| 2026 | 27.1 | 33.9 | 28.6 | 27.0 | 14.6 | 11.7 |
+
+2015 covers only its last 6 weeks.
+
+EIA later corrected 69 of the 565 original weeks. Without the original figures, the MAE of the 5-year average, ridge with the 5-year trailing normal, and ridge with actual weather was 30.4, 29.4 and 17.0. So the revisions hardly change the scores.
