@@ -11,6 +11,8 @@ from dotenv import load_dotenv
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data"
 BRONZE_DIR = DATA_DIR / "bronze"
+SILVER_DIR = DATA_DIR / "silver"
+GOLD_DIR = DATA_DIR / "gold"
 
 # Storage, prices and weather all start here. The first weekly storage change
 # is for the week ending 2010-01-08, so weather from January 1 covers it.
@@ -64,6 +66,10 @@ HENRY_HUB_SERIES = EiaSeries(
     description="Dollars per million Btu. Trading days only: weekends and holidays have no row.",
 )
 
+# Trading days that EIA lists without a price. We checked each one and leave it
+# blank. A blank day that is not listed here fails the quality report.
+KNOWN_BLANK_PRICES = ("2018-01-05",)
+
 
 @dataclass(frozen=True)
 class City:
@@ -91,6 +97,10 @@ CITIES = (
 # ERA5 weather arrives about 5 days late. Two more days make sure the last day
 # we ask for is complete.
 WEATHER_DELAY_DAYS = 7
+
+# "Normal" is the average of the same calendar date in this many earlier years.
+# EIA's storage report also uses five.
+NORMAL_YEARS = 5
 
 
 def city_weights() -> dict[str, float]:

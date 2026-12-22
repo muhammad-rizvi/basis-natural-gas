@@ -22,6 +22,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest"]
+# Only for testing the Databricks notebook on your own computer. Needs Java 17 or newer.
+spark = ["pyspark>=4"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
