@@ -1,0 +1,16 @@
+# Secrets
+.env
+
+# Downloaded and generated data. Test fixtures live in tests/fixtures/ instead.
+/data/
+
+# Python
+__pycache__/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
