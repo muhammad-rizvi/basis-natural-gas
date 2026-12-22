@@ -1,0 +1,68 @@
+{
+  "_note": "Made-up catalog for offline tests. Shapes follow EIA's API v2 documentation. Routes, IDs and values are fake.",
+  "pages": {
+    "natural-gas": {
+      "id": "natural-gas",
+      "routes": [
+        {"id": "fake-storage", "name": "Fake Storage"},
+        {"id": "fake-prices", "name": "Fake Prices"}
+      ]
+    },
+    "natural-gas/fake-storage": {
+      "id": "fake-storage",
+      "routes": [
+        {"id": "by-week", "name": "Weekly"},
+        {"id": "by-month", "name": "Monthly"}
+      ]
+    },
+    "natural-gas/fake-storage/by-week": {
+      "description": "Working gas in underground storage",
+      "frequency": [{"id": "weekly"}],
+      "facets": [{"id": "series"}],
+      "data": {"value": {}},
+      "startPeriod": "2020-01-03",
+      "endPeriod": "2020-01-17"
+    },
+    "natural-gas/fake-storage/by-month": {
+      "description": "Underground storage",
+      "frequency": [{"id": "monthly"}],
+      "facets": [{"id": "series"}],
+      "data": {"value": {}},
+      "startPeriod": "2020-01",
+      "endPeriod": "2020-02"
+    },
+    "natural-gas/fake-prices": {
+      "description": "Spot and futures",
+      "frequency": [{"id": "daily"}, {"id": "monthly"}],
+      "facets": [{"id": "series"}],
+      "data": {"value": {}},
+      "startPeriod": "2020-01-01",
+      "endPeriod": "2020-01-03"
+    },
+    "natural-gas/fake-storage/by-week/facet/series": {
+      "facets": [{"id": "FAKE_EAST", "name": "Fake East Region"}]
+    },
+    "natural-gas/fake-prices/facet/series": {
+      "facets": [
+        {"id": "FAKE_HH_DAILY", "name": "Fake Henry Hub Spot"},
+        {"id": "FAKE_HH_MONTHLY", "name": "Fake Henry Hub Spot, Monthly"},
+        {"id": "FAKE_OTHER", "name": "Fake Other Price"}
+      ]
+    }
+  },
+  "rows": {
+    "FAKE_EAST": [
+      {"period": "2020-01-03", "value": "10", "units": "BCF"},
+      {"period": "2020-01-10", "value": "9", "units": "BCF"},
+      {"period": "2020-01-17", "value": "8", "units": "BCF"}
+    ],
+    "FAKE_HH_DAILY": [
+      {"period": "2020-01-02", "value": "1.5", "units": "$/MMBTU"},
+      {"period": "2020-01-03", "value": "1.6", "units": "$/MMBTU"}
+    ],
+    "FAKE_HH_MONTHLY": [],
+    "FAKE_OTHER": [
+      {"period": "2020-01-03", "value": "2.0", "units": "$/MMBTU"}
+    ]
+  }
+}
