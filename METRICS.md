@@ -88,4 +88,4 @@ Measured on 2026-12-22 at the starting inputs in `models_excel/storage_valuation
 | Years with a positive NPV | 4 of 16 | History Q26 |
 | Best and worst year | $6.12 million (2024-25), -$45.43 million (2022-23) | History R24, R25 |
 
-The prices come from EIA's public spreadsheet of the same series (RNGWHHD). To compare them with the download above: `python models_excel/build_storage_model.py --check`. To check the results against a separate calculation: `pytest tests/test_storage_model.py`, which needs LibreOffice.
+The prices come from EIA's [bulk download](https://www.eia.gov/opendata/) of its API data, series RNGWHHD, which has the same 4,282 records, 1 blank price and 29 holiday copies as the download above. EIA's spreadsheet of the series (`RNGWHHDd.xls`) leaves out 14 trading days in 2011, so it is not used. To compare the workbook with your own download: `python models_excel/build_storage_model.py --check`. To check the results against a separate calculation: `pytest tests/test_storage_model.py`, which needs LibreOffice.

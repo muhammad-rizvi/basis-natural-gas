@@ -649,7 +649,7 @@ def build_history(book, at, years, last_day, released):
     put(sheet, f"R{row}", f'="of "&COUNT(R{top}:R{end})', bold=True)
     notes = (
         "Prices are monthly averages of EIA's daily Henry Hub spot price (series RNGWHHD, $/MMBtu, "
-        "https://www.eia.gov/dnav/ng/hist/rngwhhdD.htm). Market holidays are left out, and so is "
+        "from the API, https://www.eia.gov/opendata/). Market holidays are left out, and so is "
         f"the storage year still in progress. Last price used: {last_day:%B %-d, %Y}, public by "
         f"{released:%B %-d, %Y}. Every complete storage year since {years.index[0][:4]} is "
         "listed. A trader would normally lock in the winter price with futures before buying, so "
@@ -691,6 +691,13 @@ def saved_years(book):
     return pd.DataFrame([row[1:] for row in rows], columns=MONTHS, index=[row[0] for row in rows])
 
 
+def price_differences(saved, downloaded):
+    """Return the months where two price histories disagree or one has no price."""
+    both = pd.DataFrame({"workbook": saved.stack(), "download": downloaded.stack()})
+    # The workbook keeps 4 decimals, so rounding alone stays under 0.0001.
+    return both[~((both["workbook"] - both["download"]).abs() < 0.0001)]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output", type=Path, default=OUTPUT, help="where to save the workbook")
@@ -707,10 +714,14 @@ def main():
         return 1
     years = storage_years(henry_hub)
     if arguments.check:
-        gap = (saved_years(load_workbook(output)) - years).abs()
-        same = gap.notna().all(axis=None) and gap.max(axis=None) < 0.0001
-        print(f"{gap.size} monthly prices compared: {'all match' if same else 'they differ'}")
-        return 0 if same else 1
+        saved = saved_years(load_workbook(output))
+        different = price_differences(saved, years)
+        if different.empty:
+            print(f"{saved.size} monthly prices compared: all match")
+            return 0
+        print(f"{len(different)} monthly prices differ, in $/MMBtu:")
+        print(different.round(4).to_string())
+        return 1
     build(years, *price_dates(henry_hub, years)).save(output)
     print(f"Saved {output} with prices for {years.index[0]} to {years.index[-1]}")
     print("Open it in Excel and save it once, so that the file also holds the results.")

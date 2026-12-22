@@ -139,6 +139,17 @@ def test_holiday_copies_and_blank_prices_are_left_out():
     assert model.storage_years(prices).loc["2020-21", "Apr"] == 4
 
 
+def test_price_check_names_the_months_that_differ():
+    saved = made_up_years()
+    assert model.price_differences(saved, saved + 0.00005).empty
+    downloaded = saved.drop(index="2020-21")
+    downloaded.loc["2021-22", "Jun"] = 2.04
+    different = model.price_differences(saved, downloaded)
+    assert ("2021-22", "Jun") in different.index
+    # A year that only one side has is a difference too.
+    assert len(different) == 1 + len(model.MONTHS)
+
+
 # Formulas
 
 
