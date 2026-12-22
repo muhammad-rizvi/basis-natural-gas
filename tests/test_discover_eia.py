@@ -1,29 +1,19 @@
 import json
 from pathlib import Path
 
-import pytest
-import requests
-
 from basis import discover_eia
+from basis.eia_client import BASE_URL, EiaClient
+from fakes import FakeReply
 
 FAKE_KEY = "not-a-real-key"
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "eia_catalog.json").read_text())
-
-
-class FakeReply:
-    def __init__(self, body, status_code=200):
-        self._body = body
-        self.status_code = status_code
-
-    def json(self):
-        return self._body
 
 
 class FakeEia:
     """Stands in for requests.Session and answers from the fixture."""
 
     def get(self, url, params, timeout):
-        route = url.removeprefix(discover_eia.BASE_URL + "/")
+        route = url.removeprefix(BASE_URL + "/")
         if not route.endswith("/data"):
             return FakeReply({"response": FIXTURE["pages"][route]})
         rows = sorted(
@@ -35,18 +25,8 @@ class FakeEia:
         return FakeReply({"response": body})
 
 
-class FailingSession:
-    def __init__(self, reply=None):
-        self._reply = reply
-
-    def get(self, url, params, timeout):
-        if self._reply:
-            return self._reply
-        raise requests.ConnectionError(f"failed: {url}?api_key={params['api_key']}")
-
-
 def make_client(session):
-    return discover_eia.EiaClient(FAKE_KEY, session=session, pause=0)
+    return EiaClient(FAKE_KEY, session=session, sleep=lambda seconds: None)
 
 
 def test_walk_finds_datasets_at_every_depth():
@@ -79,18 +59,3 @@ def test_report_shows_candidates_with_dates_units_and_no_key(capsys):
 def test_no_match_is_reported_as_a_failure(capsys):
     assert discover_eia.print_candidates(None, "Nothing", [], "weekly") == 0
     assert "Nothing matched" in capsys.readouterr().out
-
-
-@pytest.mark.parametrize(
-    "session",
-    [
-        FailingSession(),
-        FailingSession(FakeReply({}, status_code=403)),
-        FailingSession(FakeReply({"error": "no data"})),
-    ],
-)
-def test_errors_never_contain_the_key(session):
-    with pytest.raises(discover_eia.EiaError) as caught:
-        make_client(session).get("natural-gas")
-    assert FAKE_KEY not in str(caught.value)
-    assert caught.value.__suppress_context__ or caught.value.__context__ is None

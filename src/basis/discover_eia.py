@@ -7,45 +7,11 @@ is written in this file: every one it prints came from EIA's own answer.
 """
 
 import sys
-import time
-
-import requests
 
 from basis import config
+from basis.eia_client import EiaClient
 
-BASE_URL = "https://api.eia.gov/v2"
 START_ROUTE = "natural-gas"
-PAUSE_SECONDS = 0.2  # EIA suspends keys that send requests too quickly
-TIMEOUT_SECONDS = 30
-
-
-class EiaError(RuntimeError):
-    """A failed EIA request, described without the API key."""
-
-
-class EiaClient:
-    def __init__(self, api_key, session=None, pause=PAUSE_SECONDS):
-        self._api_key = api_key
-        self._session = session or requests.Session()
-        self._pause = pause
-
-    def get(self, route, params=None):
-        """Return the "response" part of EIA's answer for one route."""
-        time.sleep(self._pause)
-        url = f"{BASE_URL}/{route}"
-        query = {**(params or {}), "api_key": self._api_key}
-        # The key travels in the URL, and requests puts the URL in its error
-        # messages. "from None" and our own wording keep it off the screen.
-        try:
-            reply = self._session.get(url, params=query, timeout=TIMEOUT_SECONDS)
-        except requests.RequestException as error:
-            raise EiaError(f"Could not reach EIA for {route} ({type(error).__name__})") from None
-        if reply.status_code != 200:
-            raise EiaError(f"EIA answered HTTP {reply.status_code} for {route}")
-        try:
-            return reply.json()["response"]
-        except (ValueError, KeyError, TypeError):
-            raise EiaError(f"EIA sent an answer without the expected data for {route}") from None
 
 
 def find_datasets(client, route, title=""):
@@ -167,7 +133,7 @@ def main():
     print("Reading the EIA catalog. This can take a minute.", flush=True)
     try:
         found_both = discover(EiaClient(config.get_eia_api_key()))
-    except RuntimeError as error:  # includes EiaError and a missing key
+    except RuntimeError as error:  # a failed request or a missing key
         print(f"Stopped: {error}", file=sys.stderr)
         return 1
     return 0 if found_both else 1

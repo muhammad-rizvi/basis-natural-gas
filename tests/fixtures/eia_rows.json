@@ -1,0 +1,12 @@
+{
+  "_note": "Made-up values in the row format EIA uses. January 1, 2010 was a holiday, and January 2 and 3 a weekend, so prices start on January 4.",
+  "storage": [
+    {"period": "2010-01-01", "value": "100", "units": "BCF"},
+    {"period": "2010-01-08", "value": "90", "units": "BCF"}
+  ],
+  "henry_hub": [
+    {"period": "2010-01-04", "value": "1.11", "units": "$/MMBTU"},
+    {"period": "2010-01-08", "value": null, "units": "$/MMBTU"},
+    {"period": "2010-01-11", "value": "1.12", "units": "$/MMBTU"}
+  ]
+}
