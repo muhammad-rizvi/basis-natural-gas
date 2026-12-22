@@ -17,7 +17,10 @@ REGIONS = [s.name for s in config.STORAGE_SERIES if s.name != TOTAL]
 
 # EIA rounds each number on its own, so sums can be slightly off.
 LEVEL_TOLERANCE_BCF = 2
-# A weekly change compares two rounded weeks, so it can be off by more.
+# A weekly change compares two rounded weeks, so it can be off by more. Evidence
+# from 884 weekly changes, January 2010 to December 11, 2026: 2 miss by 3 Bcf
+# (weeks ending 2011-12-23 and 2013-07-26) and none by more. A limit of 2 would
+# fail those two weeks because of rounding alone.
 CHANGE_TOLERANCE_BCF = 3
 
 # Thanksgiving and Christmas weeks can have only three trading days.
@@ -44,9 +47,9 @@ HISTORY_NEEDED = {
     "surplus_bcf": pd.DateOffset(years=5),
     "surplus_pct": pd.DateOffset(years=5),
     # A week of weather also needs the six days before its Friday.
-    "hdd_normal": pd.DateOffset(years=5, days=6),
+    "hdd_5yr_trailing_normal": pd.DateOffset(years=5, days=6),
     "hdd_anomaly": pd.DateOffset(years=5, days=6),
-    "cdd_normal": pd.DateOffset(years=5, days=6),
+    "cdd_5yr_trailing_normal": pd.DateOffset(years=5, days=6),
     "cdd_anomaly": pd.DateOffset(years=5, days=6),
 }
 

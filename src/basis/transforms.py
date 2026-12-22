@@ -124,13 +124,17 @@ def week_ending(days):
 def same_date_in_prior_years(weeks, daily, by):
     """Look up each week's calendar date in each of the previous five years.
 
+    Weeks are aligned by date, not by week number. The week ending December 11,
+    2026 is compared with December 11 of 2021 to 2025, whatever weekday that
+    was. February 29 is compared with February 28 in years without one.
+
     Returns one row per week and year. Only earlier years are used, never the
     average over the whole history, which would contain the future.
     """
     keys = weeks[[*by, "period_end"]]
     lookups = [
         keys.assign(years_ago=n, date=keys["period_end"] - pd.DateOffset(years=n))
-        for n in range(1, config.NORMAL_YEARS + 1)
+        for n in range(1, config.TRAILING_YEARS + 1)
     ]
     daily = daily.rename(columns={"period_end": "date"})
     return pd.concat(lookups).merge(daily, how="left", on=[*by, "date"])
@@ -166,22 +170,22 @@ def gold_storage(storage):
     )
     prior = same_date_in_prior_years(weeks, daily_storage(storage), ["region"])
     groups = prior.groupby(["region", "period_end"])
-    normal = groups.agg(
+    averages = groups.agg(
         five_year_avg_bcf=("level_bcf", "mean"),
         five_year_min_bcf=("level_bcf", "min"),
         five_year_max_bcf=("level_bcf", "max"),
         years=("level_bcf", "count"),
         prior_release=("release_date", "max"),
     ).reset_index()
-    enough = normal["years"] == config.NORMAL_YEARS
+    enough = averages["years"] == config.TRAILING_YEARS
     for column in ("five_year_avg_bcf", "five_year_min_bcf", "five_year_max_bcf"):
-        normal[column] = normal[column].where(enough)
+        averages[column] = averages[column].where(enough)
     year_ago = prior.loc[prior["years_ago"] == 1, ["region", "period_end", "level_bcf"]]
 
     gold = (
         weeks.merge(last_week, how="left", on=["region", "period_end"])
         .merge(year_ago.rename(columns={"level_bcf": "year_ago_bcf"}), on=["region", "period_end"])
-        .merge(normal, on=["region", "period_end"])
+        .merge(averages, on=["region", "period_end"])
     )
     gold["net_change_bcf"] = gold["level_bcf"] - gold["last_week_bcf"]
     gold["vs_year_ago_bcf"] = gold["level_bcf"] - gold["year_ago_bcf"]
@@ -198,7 +202,7 @@ def gold_storage(storage):
 
 
 def gold_degree_days(weather):
-    """Weekly city-weighted degree days, and how far they are from normal."""
+    """Weekly city-weighted degree days, and the gap to their 5-year trailing normal."""
     weighted = weather.assign(
         hdd=weather["hdd"] * weather["weight"], cdd=weather["cdd"] * weather["weight"]
     )
@@ -227,25 +231,26 @@ def gold_degree_days(weather):
     weeks = totals[totals["period_end"].dt.day_of_week == FRIDAY]
 
     prior = same_date_in_prior_years(weeks, totals, [])
-    normal = (
+    trailing_normal = (
         prior.groupby("period_end")
         .agg(
-            hdd_normal=("hdd", "mean"),
-            cdd_normal=("cdd", "mean"),
+            hdd_5yr_trailing_normal=("hdd", "mean"),
+            cdd_5yr_trailing_normal=("cdd", "mean"),
             years=("hdd", "count"),
             prior_release=("release_date", "max"),
         )
         .reset_index()
     )
-    enough = normal["years"] == config.NORMAL_YEARS
-    gold = weeks.merge(normal, on="period_end")
+    enough = trailing_normal["years"] == config.TRAILING_YEARS
+    gold = weeks.merge(trailing_normal, on="period_end")
     for kind in ("hdd", "cdd"):
-        gold[f"{kind}_normal"] = gold[f"{kind}_normal"].where(enough)
-        gold[f"{kind}_anomaly"] = gold[kind] - gold[f"{kind}_normal"]
+        gold[f"{kind}_5yr_trailing_normal"] = gold[f"{kind}_5yr_trailing_normal"].where(enough)
+        gold[f"{kind}_anomaly"] = gold[kind] - gold[f"{kind}_5yr_trailing_normal"]
     gold["release_date"] = gold[["release_date", "prior_release"]].max(axis=1)
     columns = [
         "period_end", "release_date",
-        "hdd", "hdd_normal", "hdd_anomaly", "cdd", "cdd_normal", "cdd_anomaly",
+        "hdd", "hdd_5yr_trailing_normal", "hdd_anomaly",
+        "cdd", "cdd_5yr_trailing_normal", "cdd_anomaly",
     ]  # fmt: skip
     return gold[columns].sort_values("period_end").reset_index(drop=True)
 

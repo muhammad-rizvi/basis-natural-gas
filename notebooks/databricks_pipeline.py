@@ -121,7 +121,7 @@ def silver_weather(raw):
 
 
 def same_date_in_prior_years(weeks, daily, by):
-    years = F.explode(F.sequence(F.lit(1), F.lit(config.NORMAL_YEARS)))
+    years = F.explode(F.sequence(F.lit(1), F.lit(config.TRAILING_YEARS)))
     keys = weeks.select(*by, "period_end", years.alias("years_ago")).withColumn(
         "date", F.expr("add_months(period_end, -12 * years_ago)")
     )
@@ -151,7 +151,7 @@ def daily_storage(storage):
 
 def only_if_complete(column):
     """Blank out an average that has fewer than five years behind it."""
-    return F.when(F.col("years") == config.NORMAL_YEARS, F.col(column))
+    return F.when(F.col("years") == config.TRAILING_YEARS, F.col(column))
 
 
 def gold_storage(storage):
@@ -162,7 +162,7 @@ def gold_storage(storage):
         F.col("level_bcf").alias("last_week_bcf"),
         F.col("release_date").alias("last_week_release"),
     )
-    normal = (
+    averages = (
         same_date_in_prior_years(weeks, daily_storage(weeks), ["region"])
         .groupBy("region", "period_end")
         .agg(
@@ -176,7 +176,7 @@ def gold_storage(storage):
     )
     return (
         weeks.join(last_week, ["region", "period_end"], "left")
-        .join(normal, ["region", "period_end"])
+        .join(averages, ["region", "period_end"])
         .withColumn("net_change_bcf", F.col("level_bcf") - F.col("last_week_bcf"))
         .withColumn("vs_year_ago_bcf", F.col("level_bcf") - F.col("year_ago_bcf"))
         .withColumn("five_year_avg_bcf", only_if_complete("avg"))
@@ -230,7 +230,7 @@ def gold_degree_days(weather):
         .drop("days")
     )
     weeks = totals.filter(F.dayofweek("period_end") == FRIDAY)
-    normal = (
+    trailing_normal = (
         same_date_in_prior_years(weeks, totals, [])
         .groupBy("period_end")
         .agg(
@@ -241,18 +241,18 @@ def gold_degree_days(weather):
         )
     )
     return (
-        weeks.join(normal, "period_end")
-        .withColumn("hdd_normal", only_if_complete("hdd_avg"))
-        .withColumn("cdd_normal", only_if_complete("cdd_avg"))
+        weeks.join(trailing_normal, "period_end")
+        .withColumn("hdd_5yr_trailing_normal", only_if_complete("hdd_avg"))
+        .withColumn("cdd_5yr_trailing_normal", only_if_complete("cdd_avg"))
         .select(
             "period_end",
             F.greatest("release_date", "prior_release").alias("release_date"),
             "hdd",
-            "hdd_normal",
-            (F.col("hdd") - F.col("hdd_normal")).alias("hdd_anomaly"),
+            "hdd_5yr_trailing_normal",
+            (F.col("hdd") - F.col("hdd_5yr_trailing_normal")).alias("hdd_anomaly"),
             "cdd",
-            "cdd_normal",
-            (F.col("cdd") - F.col("cdd_normal")).alias("cdd_anomaly"),
+            "cdd_5yr_trailing_normal",
+            (F.col("cdd") - F.col("cdd_5yr_trailing_normal")).alias("cdd_anomaly"),
         )
     )
 

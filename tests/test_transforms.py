@@ -82,6 +82,28 @@ def test_averages_match_the_report_eia_published():
         assert tuple(round(row[column]) for column in columns) == numbers
 
 
+def test_december_11_gap_to_eia_comes_from_a_revision():
+    """EIA published 6.2% above average. Today's data gives 6.3%.
+
+    EIA lowered December 5 and 12, 2025 after first publishing them. With the
+    first published levels, we get the report's numbers exactly.
+    """
+    raw = made_up.storage_from_csv("eia_storage_december.csv")
+    columns = ["year_ago_bcf", "five_year_avg_bcf", "surplus_bcf"]
+
+    def lower_48(rows):
+        gold = transforms.gold_storage(transforms.silver_storage(rows))
+        row = one(gold, "2026-12-11", region="Lower 48")
+        return [round(row[column]) for column in columns], round(row["surplus_pct"], 1)
+
+    assert lower_48(raw) == ([3593, 3535, 221], 6.3)
+    first_published = {"2025-12-05": "3746", "2025-12-12": "3579"}
+    total = raw["series_id"] == config.STORAGE_SERIES[0].series_id
+    for period_end, level in first_published.items():
+        raw.loc[total & (raw["period_end"] == period_end), "value"] = level
+    assert lower_48(raw) == ([3603, 3537, 219], 6.2)
+
+
 def test_a_missing_week_leaves_blanks_instead_of_guesses():
     raw = made_up.storage()
     gap = raw[raw["period_end"] != "2015-01-09"]
@@ -117,7 +139,7 @@ def test_weekly_degree_days_are_a_weighted_seven_day_total():
     assert gold["hdd"][0] == pytest.approx(7 * 10 * config.city_weights()["Chicago"])
 
 
-def test_normal_is_the_average_of_the_five_years_before(gold):
+def test_trailing_normal_is_the_average_of_the_five_years_before(gold):
     raw = transforms.silver_weather(made_up.weather())
     daily = (raw["hdd"] * raw["weight"]).groupby(raw["period_end"]).sum()
     totals = []
@@ -125,7 +147,7 @@ def test_normal_is_the_average_of_the_five_years_before(gold):
         end = pd.Timestamp(year, 3, 4)
         totals.append(daily[end - pd.Timedelta(days=6) : end].sum())
     row = one(gold["degree_days_weekly"], "2016-03-04")
-    assert row["hdd_normal"] == pytest.approx(sum(totals) / 5)
+    assert row["hdd_5yr_trailing_normal"] == pytest.approx(sum(totals) / 5)
     assert row["hdd_anomaly"] == pytest.approx(row["hdd"] - sum(totals) / 5)
 
 

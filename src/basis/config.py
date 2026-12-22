@@ -98,9 +98,9 @@ CITIES = (
 # we ask for is complete.
 WEATHER_DELAY_DAYS = 7
 
-# "Normal" is the average of the same calendar date in this many earlier years.
-# EIA's storage report also uses five.
-NORMAL_YEARS = 5
+# The 5-year average for storage and the 5-year trailing normal for degree days
+# both use the same calendar date in this many earlier years, like EIA's report.
+TRAILING_YEARS = 5
 
 
 def city_weights() -> dict[str, float]:

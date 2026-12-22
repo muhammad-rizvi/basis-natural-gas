@@ -30,3 +30,5 @@ Measured on 2026-12-22 from the download above. Commands: `python -m basis.trans
 The 3 Bcf tolerance for net change was set after seeing the data: a 2 Bcf limit would fail 2 of the 884 weeks because of rounding.
 
 Checked against EIA's report for the week ending March 20, 2026: the year-ago level and 5-year average match for the Lower 48 and all five regions after rounding. The levels match except for the Lower 48 and Mountain, which EIA has since revised down by 11 Bcf.
+
+Checked against EIA's report for the week ending December 11, 2026: the Lower 48 level matches at 3,756 Bcf. Basis puts it 6.3% above the 5-year average and EIA 6.2%, because EIA's API has lowered the December 2025 levels since they were first published. With the first published levels, Basis also gives 6.2%. Command: `pytest -k december_11`.

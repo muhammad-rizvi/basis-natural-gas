@@ -60,7 +60,7 @@ The first command rebuilds everything in `data/silver/` and `data/gold/` from br
 | Gold table | Contents |
 |---|---|
 | `storage_weekly` | Level, net change, last year, 5-year average, minimum and maximum, surplus or deficit, by region |
-| `degree_days_weekly` | City-weighted heating and cooling degree days, normal, and difference from normal |
+| `degree_days_weekly` | City-weighted heating and cooling degree days, their 5-year trailing normal, and the difference from it |
 | `henry_hub_weekly` | Average price, and how many trading days are in it |
 | `market_weekly` | The three tables joined, for weeks that all of them cover |
 
@@ -68,8 +68,8 @@ The first command rebuilds everything in `data/silver/` and `data/gold/` from br
 
 ### How the weekly numbers are defined
 
-- **Same date in earlier years:** last year and the 5-year average use the same calendar date, on a straight line between the two nearest weekly levels. This is [EIA's method](https://ir.eia.gov/ngs/methodology.html), and a test checks it against a published EIA report.
-- **Normal degree days:** the average of the same seven calendar days in the previous five years. A longer average over the whole history would put future weather into past rows.
+- **5-year average, aligned by calendar date:** the week ending December 11, 2026 is compared with December 11 of each year from 2021 to 2025, not with "week 50". That date is rarely a Friday, so its level comes from a straight line between the Fridays on either side: December 11, 2025 is 6/7 of the way from December 5 to December 12. The five levels are then averaged. Last year's level is found the same way. This is [EIA's method](https://ir.eia.gov/ngs/methodology.html). February 29 is compared with February 28 in years without one, which is our own choice.
+- **5-year trailing normal, for degree days:** the average of the same seven calendar days in the previous five years. A longer average over the whole history would put future weather into past rows.
 - **Weekly price:** the average of the trading days in the week. Nothing is filled in. EIA repeats the previous day's price on some market holidays, mostly from 2015 to 2019, and those copies are left out.
 - **Not enough history:** the value is blank. Five-year numbers start in January 2015.
 
@@ -86,7 +86,20 @@ The first command rebuilds everything in `data/silver/` and `data/gold/` from br
 | Release dates | A row was released on or before the day it describes |
 | Freshness | A storage report that is already out is missing, or prices or weather are over 14 days old |
 
+The 3 Bcf limit comes from the data. Of 884 weekly changes up to December 11, 2026, two miss by 3 Bcf (weeks ending December 23, 2011 and July 26, 2013) and none by more. EIA rounds every number separately, so a 2 Bcf limit would fail those two weeks without any real error.
+
 The net change in the reconciliation comes from the regions because a change computed from the total itself would always add up.
+
+### Why December 11, 2026 is 6.3% here and 6.2% in EIA's report
+
+| Lower 48, week ending December 11, 2026 | Basis | EIA's report |
+|---|---|---|
+| Level | 3,756 Bcf | 3,756 Bcf |
+| Same date in 2025 | 3,593 Bcf | 3,603 Bcf |
+| 5-year average | 3,535 Bcf | 3,537 Bcf |
+| Above average | 221 Bcf, 6.3% | 219 Bcf, 6.2% |
+
+The method is the same, but one year of data differs. EIA has lowered its December 2025 levels since first publishing them (December 5 from 3,746 to 3,735, December 12 from 3,579 to 3,569), all in the Mountain region. Its API gives the lowered levels, while the comparison in its report matches the first ones. Putting the first published levels into Basis gives EIA's numbers exactly, and a test does this. Basis keeps the API's current levels.
 
 ### Dates
 
@@ -101,7 +114,7 @@ Each row has `period_end`, the day the number describes, and `release_date`, the
 
 ### Known limits
 
-- EIA sends today's version of each number, which can include corrections made after the first release. From the first download on, every revision is kept. For example, for the week ending March 20, 2026, EIA first published 1,829 Bcf for the Lower 48 and now gives 1,818.
+- EIA sends today's version of each number, which can include corrections made after the first release. **The backtest will have this limit:** for weeks before the first download on December 22, 2026, it sees the revised level, not the one traders saw that day. From the first download on, `data/bronze/` is append-only: a revision is saved as a new file next to the original. For example, for the week ending March 20, 2026, EIA first published 1,829 Bcf for the Lower 48 and now gives 1,818.
 - One-off changes to the release schedule before 2025 are not included.
 - The Henry Hub rule assumes that EIA's current weekly update pattern also held in earlier years.
 - Henry Hub has no rows for weekends and holidays, and none are filled in. A trading day that EIA lists without a price is stored without one.

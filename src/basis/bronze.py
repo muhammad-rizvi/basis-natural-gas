@@ -43,6 +43,8 @@ def append_new(folder: Path, rows: pd.DataFrame, keys: list[str], now: datetime)
         return 0
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / f"{now:%Y%m%dT%H%M%S%fZ}.parquet"
+    if target.exists():
+        raise FileExistsError(f"{target.name} is already stored, and bronze is never overwritten")
     # Write under another name first, so an interrupted run leaves no half file.
     partial = target.with_suffix(".partial")
     rows.assign(ingested_at=now.isoformat()).to_parquet(partial, index=False)
