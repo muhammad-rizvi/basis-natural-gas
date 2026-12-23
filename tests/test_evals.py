@@ -414,3 +414,13 @@ def test_the_log_is_readable_json(run, tmp_path):
     run(Decliner())
     lines = (tmp_path / "before" / "requests.jsonl").read_text().splitlines()
     assert {json.loads(line)["status"] for line in lines} == {"refused"}
+
+
+def test_every_answer_is_saved_for_the_dashboard_even_a_wrong_one(run, tables, tmp_path):
+    run(Decliner())
+    log = evals.read_log(tmp_path / "before")
+    path = tmp_path / "saved.json"
+    evals.save_for_dashboard(eval_questions.build(tables), tables, log, path)
+    answers = json.loads(path.read_text("utf-8"))["answers"]
+    assert len(answers) == 30
+    assert sum(answer["right"] for answer in answers) == 5  # it declines everything

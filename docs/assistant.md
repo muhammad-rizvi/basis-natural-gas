@@ -4,7 +4,7 @@
 python -m basis.agent "How much gas is in storage?"
 ```
 
-Run it without a question to ask several in a row. It answers only from the gold tables, and shows the source, the SQL, the model, the tokens and the time with every answer. It runs in the terminal for now. A page in the dashboard comes only if it passes the evaluation below.
+Run it without a question to ask several in a row. It answers only from the gold tables, and shows the source, the SQL, the model, the tokens and the time with every answer. It runs in the terminal. The dashboard shows its saved answers to the test questions, because a public chat could use up the free plan.
 
 ## Set it up for free
 

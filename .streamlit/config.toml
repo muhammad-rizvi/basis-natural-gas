@@ -1,9 +1,18 @@
 [theme]
 base = "light"
 primaryColor = "#257de0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f7fb"
+textColor = "#1f2933"
+borderColor = "#dbe2ea"
+baseRadius = "0.6rem"
+headingFontSizes = ["2.4rem", "1.5rem", "1.25rem"]
 
 [browser]
 gatherUsageStats = false
 
 [server]
 showEmailPrompt = false
+
+[client]
+toolbarMode = "minimal"

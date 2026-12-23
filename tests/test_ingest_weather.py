@@ -56,3 +56,20 @@ def test_all_cities_are_stored_once_from_2010(tmp_path):
 def test_missing_days_or_temperatures_stop_ingestion(bad, message):
     with pytest.raises(ValueError, match=message):
         ingest_weather.to_rows(config.CITIES[0], bad, date(2010, 1, 1), date(2010, 1, 2))
+
+
+def test_later_runs_ask_only_for_recent_days(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "WEATHER_RECHECK_DAYS", 2)
+    ingest_weather.ingest(FakeOpenMeteo(), tmp_path, NOW)
+    stored = bronze.read_latest(tmp_path, ingest_weather.KEYS)
+    assert ingest_weather.first_day_needed(stored) == date(2010, 1, 1)
+    week_later = NOW + timedelta(days=7)
+    assert ingest_weather.ingest(FakeOpenMeteo(), tmp_path, week_later) == 7 * len(config.CITIES)
+    stored = bronze.read_latest(tmp_path, ingest_weather.KEYS)
+    assert ingest_weather.first_day_needed(stored) == date(2010, 1, 8)
+
+    # A city that is behind, or missing, is never skipped.
+    behind = (stored["city"] == "Houston") & (stored["period_end"] > "2010-01-05")
+    assert ingest_weather.first_day_needed(stored[~behind]) == date(2010, 1, 3)
+    missing = stored[stored["city"] != "Houston"]
+    assert ingest_weather.first_day_needed(missing) == date(2010, 1, 1)

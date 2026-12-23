@@ -1,0 +1,70 @@
+name: Weekly refresh
+
+# Downloads new data, checks it, and saves it in published/ for the public app.
+# Thursday brings the storage report. Friday adds the weather for the same week,
+# and catches a report that a holiday moved to Friday.
+on:
+  schedule:
+    - cron: "17 21 * * 4,5" # UTC. 4:17 pm in New York in winter, 5:17 pm in summer.
+  workflow_dispatch: # adds a "Run workflow" button on the Actions page
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+
+env:
+  BASIS_DATA_DIR: published
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: python -m pip install -r requirements.txt
+
+      - name: Download storage and prices
+        run: python -m basis.ingest_eia
+        env:
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+      # These two may fail without stopping the storage report. If the weather
+      # stays away for 14 days, the quality check below fails instead.
+      - name: Download weather
+        run: python -m basis.ingest_weather
+        continue-on-error: true
+      - name: Download original storage figures
+        run: python -m basis.ingest_originals
+        continue-on-error: true
+
+      - name: Is there anything new?
+        id: new
+        run: |
+          if [ -n "$(git status --porcelain published/bronze)" ]; then
+            echo "data=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing new to publish."
+          fi
+      - name: Build the tables
+        run: python -m basis.transforms
+      # A failed check stops the run here, so bad data never reaches the app.
+      - name: Check the data
+        run: python -m basis.quality
+      - name: Forecast the next report
+        if: steps.new.outputs.data == 'yes'
+        run: python -m basis.forecast
+      - name: Publish
+        if: steps.new.outputs.data == 'yes'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add published
+          git commit -m "data: refresh for $(date -u +%F)"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push

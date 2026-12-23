@@ -1,15 +1,19 @@
-"""The Basis dashboard. It only reads the gold tables.
+"""The Basis dashboard. It only reads files that are already on disk: the gold tables,
+the Excel workbook and the assistant's saved answers. It needs no key.
 
 Run with: streamlit run dashboard/app.py
 """
 
-from datetime import UTC, datetime
+import json
+from datetime import UTC, date, datetime
 
 import streamlit as st
 
 from basis import charts, config, forecast, transforms
 
 REGIONS = [series.name for series in config.STORAGE_SERIES]
+WORKBOOK = config.PROJECT_ROOT / "models_excel" / "storage_valuation.xlsx"
+SAVED_ANSWERS = config.PROJECT_ROOT / "dashboard" / "saved_answers.json"
 PERIODS = {"1 year": 52, "3 years": 156, "5 years": 260}
 
 LABELS = {
@@ -32,6 +36,21 @@ LABELS = {
 }
 DECIMALS = {"surplus_pct": "%+.1f", "henry_hub_avg": "%.2f"}
 SIGNED = ("net_change_bcf", "surplus_bcf")
+
+
+def gold_folder():
+    """Your own tables if you built them, or else the ones published with the project."""
+    own = config.GOLD_DIR / "storage_weekly.parquet"
+    return config.GOLD_DIR if own.is_file() else config.PUBLISHED_GOLD_DIR
+
+
+def load_forecasts():
+    """Return the past forecasts and the next one, or None if they are not built yet."""
+    try:
+        tables = transforms.load(gold_folder(), ["forecast_backtest", "forecast_next"])
+    except RuntimeError:
+        return None
+    return tables["forecast_backtest"], tables["forecast_next"].iloc[0]
 
 
 def long_date(day):
@@ -65,34 +84,47 @@ def this_week(gold):
         f"Storage report released {long_date(released)}. Next one due {long_date(next_due)}."
     )
     if charts.is_behind(week, datetime.now(UTC).date()):
-        st.warning("A newer storage report is out. Download the data again to see it.")
+        st.warning("A newer storage report is out. These numbers do not include it yet.")
 
+    # The small lines show the past 52 weeks.
+    year = charts.region_history(gold["storage_weekly"], charts.LOWER_48, charts.WEEKS_PER_YEAR)
+    prices = gold["henry_hub_weekly"].dropna(subset="henry_hub_avg").tail(charts.WEEKS_PER_YEAR)
     level, average, change, cost = st.columns(4)
-    level.metric("Gas in storage", f"{total['level_bcf']:,.0f} Bcf", border=True, height="stretch")
+    level.metric(
+        "Gas in storage",
+        f"{total['level_bcf']:,.0f} Bcf",
+        chart_data=year["level_bcf"].round(),
+        chart_type="area",
+        border=True,
+        height="stretch",
+    )
     average.metric(
         "Against the 5-year average",
         f"{total['surplus_pct']:+.1f}%",
-        f"{total['surplus_bcf']:+,.0f} Bcf",
-        delta_color="off",
-        help="Can differ slightly from EIA's report, because EIA later revises some old levels.",
+        help=f"{total['surplus_bcf']:+,.0f} Bcf. Can differ slightly from EIA's report, because "
+        "EIA later revises some old levels.",
+        chart_data=year["surplus_pct"].round(1),
+        chart_type="area",
         border=True,
         height="stretch",
     )
     change.metric(
         "Net change in the week",
         f"{total['net_change_bcf']:+,.0f} Bcf",
+        chart_data=year["net_change_bcf"].round(),
+        chart_type="bar",
         border=True,
         height="stretch",
     )
-    if price is None:
-        cost.metric("Henry Hub average price", "Not out yet", border=True, height="stretch")
-    else:
-        cost.metric(
-            "Henry Hub average price",
-            f"${price['henry_hub_avg']:.2f}/MMBtu",
-            border=True,
-            height="stretch",
-        )
+    cost.metric(
+        "Henry Hub average price",
+        "Not out yet" if price is None else f"${price['henry_hub_avg']:.2f}/MMBtu",
+        chart_data=prices["henry_hub_avg"].round(2),
+        chart_type="area",
+        border=True,
+        height="stretch",
+    )
+    st.caption("The small charts show the past 52 weeks.")
 
     direction = "went into" if total["net_change_bcf"] >= 0 else "came out of"
     side = "above" if total["surplus_bcf"] >= 0 else "below"
@@ -101,14 +133,21 @@ def this_week(gold):
         f"The total is {abs(total['surplus_pct']):.1f}% {side} its average for this date "
         "over the previous five years."
     )
-    st.markdown(
-        "**What these mean.** Natural gas is stored underground in the warm months and used in "
-        "the cold ones, so the level works like a savings account for winter. "
-        "**Bcf** is a billion cubic feet of gas. **Henry Hub** is the pipeline junction in "
-        "Louisiana whose price is the U.S. benchmark. **MMBtu** is a million British thermal "
-        "units, the amount of heat that gas is priced by."
-    )
-    st.subheader("Every region, same week")
+    regions, upcoming = st.columns([3, 2], gap="large")
+    with regions:
+        st.subheader("Every region against its 5-year average")
+        st.altair_chart(charts.region_chart(newest.loc[REGIONS]), width="stretch")
+    with upcoming:
+        next_report(week)
+    with st.expander("What do these words mean?", expanded=True):
+        st.markdown(
+            "Natural gas is stored underground in the warm months and used in the cold ones, so "
+            "the level works like a savings account for winter. **Bcf** is a billion cubic feet "
+            "of gas. **Henry Hub** is the pipeline junction in Louisiana whose price is the U.S. "
+            "benchmark. **MMBtu** is a million British thermal units, the amount of heat that "
+            "gas is priced by."
+        )
+    st.subheader("The numbers for every region")
     show_table(
         newest.loc[REGIONS].reset_index(),
         [
@@ -118,8 +157,31 @@ def this_week(gold):
     )  # fmt: skip
 
 
+def next_report(newest_week):
+    """The forecast for the coming report, always next to the simple average."""
+    st.subheader("What the next report may say")
+    saved = load_forecasts()
+    if saved is None or saved[1]["period_end"] <= newest_week:
+        st.markdown("There is no forecast for the next report yet.")
+        return
+    results, upcoming = saved
+    ridge, average = st.columns(2)
+    ridge.metric("Model's forecast", f"{upcoming['ridge_normal_weather']:+,.0f} Bcf", border=True)
+    average.metric(
+        "5-year average", f"{upcoming['five_year_avg_change']:+,.0f} Bcf", border=True
+    )
+    st.markdown(
+        f"Net change in the week ending {long_date(upcoming['period_end'])}. In this season, the "
+        f"model has missed by {forecast.typical_miss(results, upcoming):,.0f} Bcf on average, and "
+        "the simple 5-year average by "
+        f"{forecast.typical_miss(results, upcoming, 'five_year_avg_change'):,.0f}. "
+        "The Forecast tab shows every past forecast."
+    )
+
+
 def storage(gold):
-    region = st.selectbox("Region", REGIONS, index=REGIONS.index("South Central"))
+    choice, _ = st.columns([1, 2])
+    region = choice.selectbox("Region", REGIONS, index=REGIONS.index("South Central"))
     rows = charts.region_history(gold["storage_weekly"], region, charts.WEEKS_PER_YEAR)
     st.subheader(f"{region}: gas in storage over the past 52 weeks")
     st.altair_chart(charts.storage_chart(rows), width="stretch")
@@ -188,16 +250,15 @@ def price(gold):
 
 
 def forecasts(gold):
-    try:
-        tables = transforms.load(config.GOLD_DIR, ["forecast_backtest", "forecast_next"])
-    except RuntimeError:
+    saved = load_forecasts()
+    if saved is None:
         st.info("There is no forecast yet. Run python -m basis.forecast")
         return
-    results, upcoming = tables["forecast_backtest"], tables["forecast_next"].iloc[0]
+    results, upcoming = saved
     week = upcoming["period_end"]
     st.subheader(f"Lower 48: forecast for the week ending {long_date(week)}")
     if week <= gold["storage_weekly"]["period_end"].max():
-        st.warning("This week's report is already out. Run python -m basis.forecast again.")
+        st.warning("This week's report is already out, and the next forecast is not made yet.")
     ridge, average, miss = st.columns(3)
     ridge.metric("Ridge forecast", f"{upcoming['ridge_normal_weather']:+,.0f} Bcf", border=True)
     average.metric(
@@ -238,14 +299,112 @@ def forecasts(gold):
     )
 
 
+def valuation(_gold):
+    totals, years, gaps = charts.read_valuation(WORKBOOK)
+    made_money = int((years["npv"] > 0).sum())
+    st.subheader("What is a year of gas storage worth?")
+    st.markdown(
+        f"Buy gas in summer, store it, sell it in winter. The Excel model values renting a "
+        f"made-up {totals['capacity_bcf']:g} Bcf storage site for one year. At average past "
+        "prices it loses money, because summer and winter gas cost almost the same."
+    )
+    npv, gap, good = st.columns(3)
+    npv.metric("Value of one year (NPV)", f"{_dollars(totals['npv'], 1)} million", border=True)
+    gap.metric(
+        "Winter premium to break even", f"${totals['break_even_gap']:.2f}/MMBtu", border=True
+    )
+    good.metric("Past years that made money", f"{made_money} of {len(years)}", border=True)
+    st.download_button(
+        "Download the Excel model",
+        WORKBOOK.read_bytes(),
+        file_name=WORKBOOK.name,
+        type="primary",
+        icon=":material/download:",
+    )
+
+    st.subheader("The same site in every past year")
+    st.altair_chart(charts.valuation_chart(years), width="stretch")
+    st.caption(
+        "A storage year runs from April to March, and each bar uses its real average prices. Blue years made money and red years lost "
+        "it. NPV, net present value, is all the cash of the year valued on its first day. Unit: "
+        "millions of dollars."
+    )
+    st.subheader("If winter gas cost more, and the site were bigger or smaller")
+    sizes = [name for name in gaps if name != "gap"]
+    table = gaps.set_index("gap")[sizes]
+    table.index = [f"${value:.2f}" for value in table.index]
+    st.dataframe(
+        table.rename_axis("Winter minus summer ($/MMBtu)")
+        .style.format(lambda value: _dollars(value, 1))
+        .map(lambda value: f"color: {charts.RED}" if value < 0 else ""),
+        width="stretch",
+    )
+    st.caption(
+        "NPV in millions of dollars, by price gap and site size. The site, its rent and its "
+        "speed limits are assumptions. Prices are past spot prices, not futures that a trader "
+        "could have locked in, so this is a teaching model and not a real trade."
+    )
+
+
+def _dollars(value, decimals):
+    return f"{'-' if value < 0 else ''}${abs(value):,.{decimals}f}"
+
+
+def ask_basis(_gold):
+    saved = json.loads(SAVED_ANSWERS.read_text("utf-8"))
+    answers = saved["answers"]
+    right = sum(answer["right"] for answer in answers)
+    asked_on = date.fromisoformat(saved["asked_on"])
+    newest = date.fromisoformat(saved["newest_week"])
+    st.subheader("Ask Basis: answers from the AI assistant")
+    st.markdown(
+        "The assistant writes its own database query, answers in plain English, and names the "
+        "table and week behind each number. Code then checks that the number is really there."
+    )
+    st.info(
+        f"These are saved answers from {long_date(asked_on)}, on data through the week ending "
+        f"{long_date(newest)}. The live assistant runs from the project's code, because its free "
+        "plan allows only a few questions a day."
+    )
+    question = st.selectbox(
+        "Pick a question",
+        answers,
+        format_func=lambda answer: f"{answer['group']}: {answer['question']}",
+    )
+    with st.container(border=True):
+        # A dollar sign would start a formula in Markdown.
+        st.markdown(question["text"].replace("$", "\\$"))
+        verdict = "right" if question["right"] else "wrong"
+        answered_by = question["answered_by"].replace(
+            ", taking over", " (taking over from the stronger model)"
+        )
+        st.caption(
+            f"Marked {verdict} in the test. Answered by {answered_by} in "
+            f"{question['seconds']:.0f} seconds."
+        )
+    if question["sql"]:
+        with st.expander("See the SQL it wrote"):
+            for query in question["sql"]:
+                st.code(query, language="sql", wrap_lines=True)
+    st.caption(
+        f"All {len(answers)} test questions are here, and {right} were answered right. The "
+        "assistant was improved after a first try on the same questions, so expect less on new "
+        "ones. Where an answer says 'normal weather', it means the 5-year trailing normal."
+    )
+
+
 def main():
     st.set_page_config(page_title="Basis: U.S. natural gas", layout="wide")
+    # Streamlit leaves a large gap above the title, and has no setting for it.
+    st.html("<style>.stMainBlockContainer {padding-top: 3rem; max-width: 80rem;}</style>")
     st.title("Basis")
-    st.markdown("U.S. natural gas in storage, the weather that drives demand, and the price.")
+    st.markdown(
+        "How much natural gas the U.S. has in storage, the weather that uses it up, and the price."
+    )
     try:
         # Read on every page load, so new data shows up without a restart.
         gold = transforms.load(
-            config.GOLD_DIR, ["storage_weekly", "henry_hub_weekly", "market_weekly"]
+            gold_folder(), ["storage_weekly", "henry_hub_weekly", "market_weekly"]
         )
     except RuntimeError as error:
         st.error(str(error))
@@ -256,6 +415,8 @@ def main():
         "Weather": weather,
         "Forecast": forecasts,
         "Price": price,
+        "Valuation": valuation,
+        "Ask Basis": ask_basis,
     }
     for tab, view in zip(st.tabs(list(views)), views.values(), strict=True):
         with tab:

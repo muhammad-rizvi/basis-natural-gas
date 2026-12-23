@@ -1,0 +1,14 @@
+# Exact versions for the public app and the weekly refresh, so that a new release
+# of a package cannot break or change them without a commit. pyproject.toml lists
+# the same packages without versions. A test keeps the two lists the same.
+altair==6.4.0
+duckdb==2.0.1
+openpyxl==3.1.5
+pandas==3.1.2
+pyarrow==26.0.1
+python-calamine==0.11.0
+python-dotenv==1.2.4
+requests==2.34.2
+scikit-learn==1.10.0
+streamlit==1.69.0
+-e .

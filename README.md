@@ -18,7 +18,7 @@ The U.S. stores natural gas underground in summer and burns it in winter. Every 
 | Forecast | 578 weekly tests, each using only data that was public at the time. The model barely beats a simple 5-year average: an average miss of 29.5 Bcf against 30.5 |
 | Excel model | Renting a made-up 10 Bcf storage site at average past prices loses $8.0 million. Winter gas must cost $0.83 per MMBtu more than summer gas to break even |
 | AI assistant | 30 of 30 test questions right after fixes, 28 before. The fixes were tested on the same questions, so expect less on new ones |
-| Tests | 267 automated tests on every pull request, all offline |
+| Tests | 276 automated tests on every pull request, all offline |
 
 Every number on this page comes from [METRICS.md](METRICS.md), which lists the command behind it.
 
@@ -39,7 +39,10 @@ flowchart TD
     F --> D
     G --> A[AI assistant]
     F --> A
+    X --> D
 ```
+
+Every Thursday and Friday, GitHub Actions downloads the new report, runs the quality checks, and updates the data behind the dashboard. If a check fails, the old data stays. [How the refresh works](docs/data.md#the-weekly-refresh)
 
 The forecast starts from the raw layer because it needs the figures as first published, before corrections. Every record keeps two dates: the day it describes and the day it became public. That is what lets the backtest hide everything a forecaster could not have known. The core tables are also written in PySpark for [Databricks](notebooks/databricks_pipeline.py), and a test checks that both versions give the same values.
 
@@ -125,7 +128,9 @@ python -m pip install -e ".[dev]"
 cp .env.example .env
 ```
 
-On Windows, activate with `.venv\Scripts\activate`. Put your key in `.env`, which git ignores. Then download the data, build the tables and open the dashboard:
+On Windows, activate with `.venv\Scripts\activate`. To look around, run `streamlit run dashboard/app.py` now: it opens with the data published in this repository.
+
+To download the data yourself, put your key in `.env`, which git ignores, and run:
 
 ```bash
 python -m basis.ingest_eia

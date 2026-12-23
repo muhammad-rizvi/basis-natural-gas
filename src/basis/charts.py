@@ -8,6 +8,7 @@ from datetime import date, timedelta
 
 import altair as alt
 import pandas as pd
+from openpyxl import load_workbook
 
 from basis import release_dates
 
@@ -19,6 +20,8 @@ ORANGE = "#f47230"
 GREEN = "#00b894"
 GRAY = "#8a8a8a"
 LIGHT_GRAY = "#d5d5d5"
+RED = "#dc3c3d"
+INK = "#1f2933"
 
 DATE_AXIS = alt.Axis(
     title="Week ending", format="%b %Y", grid=False, tickCount="month", labelOverlap=True
@@ -70,6 +73,35 @@ def price_against_surplus(market):
     rows.loc[from_newest < WEEKS_PER_YEAR, "when"] = "Past 52 weeks"
     rows.loc[from_newest == 0, "when"] = "Newest week"
     return rows
+
+
+def read_valuation(path):
+    """Return what Excel saved in the workbook: the totals, past years, and price gap table.
+
+    Nothing is calculated here, so the page cannot disagree with the workbook.
+    """
+    book = load_workbook(path, data_only=True)
+    inputs, results = book["Inputs"], book["Results"]
+    totals = {
+        "summer_price": inputs["C12"].value,
+        "winter_price": inputs["C13"].value,
+        "capacity_bcf": inputs["C15"].value,
+        "npv": results["C5"].value,
+        "break_even_gap": results["C15"].value,
+    }
+    years = []
+    for row in book["History"].iter_rows(min_row=6, min_col=2, max_col=18, values_only=True):
+        if row[0] == "Average":
+            break
+        years.append({"storage_year": row[0], "gap": row[15], "npv": row[16]})
+    sizes = [f"{cell.value:g} Bcf" for cell in results["D24:H24"][0]]
+    gaps = [
+        {"gap": row[0], **dict(zip(sizes, row[1:], strict=True))}
+        for row in results.iter_rows(
+            min_row=25, max_row=31, min_col=3, max_col=8, values_only=True
+        )
+    ]
+    return totals, pd.DataFrame(years), pd.DataFrame(gaps)
 
 
 # Charts
@@ -275,3 +307,59 @@ def price_chart(rows):
     ]
     zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=GRAY).encode(x="x:Q")
     return alt.layer(zero, *dots).properties(height=460)
+
+
+def region_chart(newest):
+    """Each region's gap to its 5-year average, as bars from zero."""
+    rows = newest.reset_index()
+    rows["label"] = rows["surplus_pct"].map("{:+.1f}%".format)
+    base = alt.Chart(rows).encode(
+        y=alt.Y("region:N", sort=list(rows["region"]), title=None),
+        x=alt.X(
+            "surplus_pct:Q",
+            title="Storage above or below its 5-year average (%)",
+            scale=alt.Scale(padding=36),
+        ),
+        tooltip=[
+            alt.Tooltip("region:N", title="Region"),
+            _bcf("level_bcf", "In storage (Bcf)"),
+            _bcf("surplus_bcf", "Against 5-year average (Bcf)", signed=True),
+            alt.Tooltip("surplus_pct:Q", title="Against 5-year average (%)", format="+.1f"),
+        ],
+    )
+    bars = base.mark_bar(size=20, cornerRadiusEnd=4).encode(
+        color=alt.condition("datum.surplus_pct < 0", alt.value(ORANGE), alt.value(BLUE))
+    )
+    # The label sits past the end of its bar, on whichever side of zero that is.
+    above = base.transform_filter("datum.surplus_pct >= 0").mark_text(align="left", dx=6)
+    below = base.transform_filter("datum.surplus_pct < 0").mark_text(align="right", dx=-6)
+    zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=GRAY).encode(x="x:Q")
+    labels = [layer.encode(text="label:N") for layer in (above, below)]
+    return alt.layer(bars, zero, *labels).properties(height=300)
+
+
+def valuation_chart(years):
+    """What the made-up storage site would have earned in each past year."""
+    base = alt.Chart(years).encode(
+        y=alt.Y("storage_year:N", sort=None, title=None),
+        x=alt.X(
+            "npv:Q",
+            title="Net present value ($ million)",
+            scale=alt.Scale(padding=36),
+            axis=alt.Axis(tickCount=8),
+        ),
+        color=alt.condition("datum.npv < 0", alt.value(RED), alt.value(BLUE)),
+        tooltip=[
+            alt.Tooltip("storage_year:N", title="Storage year"),
+            alt.Tooltip("npv:Q", title="NPV ($ million)", format="+.1f"),
+            alt.Tooltip("gap:Q", title="Winter minus summer price ($/MMBtu)", format="+.2f"),
+        ],
+    )
+    # Every bar has a label, so that a year close to zero is not read as missing.
+    label = alt.Text("npv:Q", format="+.1f")
+    above = base.transform_filter("datum.npv >= 0").mark_text(align="left", dx=6)
+    below = base.transform_filter("datum.npv < 0").mark_text(align="right", dx=-6)
+    labels = [layer.encode(text=label, color=alt.value(INK)) for layer in (above, below)]
+    zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=GRAY).encode(x="x:Q")
+    bars = base.mark_bar(size=16, cornerRadiusEnd=4)
+    return alt.layer(bars, zero, *labels).properties(height=460)

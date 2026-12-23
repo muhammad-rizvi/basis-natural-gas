@@ -285,12 +285,12 @@ def scorecard(results):
     return pd.DataFrame(rows)
 
 
-def typical_miss(results, upcoming):
-    """Return ridge's MAE without real weather, in the season of the coming week."""
+def typical_miss(results, upcoming, column="ridge_normal_weather"):
+    """Return a forecast's MAE in past weeks of the same season as the coming week."""
     same_season = is_heating_season(results["period_end"]) == (
         upcoming["period_end"].month in HEATING_MONTHS
     )
-    miss = results["ridge_normal_weather"] - results["net_change_bcf"]
+    miss = results[column] - results["net_change_bcf"]
     return miss[same_season].abs().mean()
 
 

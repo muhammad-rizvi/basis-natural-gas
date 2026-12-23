@@ -3,6 +3,8 @@
 
 # Downloaded and generated data. Test fixtures live in tests/fixtures/ instead.
 /data/
+# published/ holds the public app's data. Only bronze and gold are needed there.
+/published/silver/
 
 # Python
 __pycache__/

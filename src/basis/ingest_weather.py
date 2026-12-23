@@ -79,9 +79,22 @@ def to_rows(city, answer, start, end):
     return pd.DataFrame(rows)
 
 
+def first_day_needed(stored):
+    """Return the first day to ask for: all of history once, then only recent days.
+
+    Open-Meteo's free limit counts days, so asking for 17 years every week could
+    use it up. A city that is behind the others decides, so no gap is left.
+    """
+    start = date.fromisoformat(config.START_DATE)
+    if stored.empty or set(stored["city"]) != {city.name for city in config.CITIES}:
+        return start
+    newest = date.fromisoformat(stored.groupby("city")["period_end"].max().min())
+    return max(start, newest - timedelta(days=config.WEATHER_RECHECK_DAYS))
+
+
 def ingest(session, folder, now):
     """Download all cities, store what is new, and print what is on disk."""
-    start = date.fromisoformat(config.START_DATE)
+    start = first_day_needed(bronze.read_latest(folder, KEYS))
     end = now.date() - timedelta(days=config.WEATHER_DELAY_DAYS)
     downloaded = pd.concat(
         [to_rows(c, fetch_city(session, c, start, end), start, end) for c in config.CITIES],

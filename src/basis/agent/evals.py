@@ -22,6 +22,7 @@ from basis.agent.client import LlmClient
 
 EVALS_DIR = config.AGENT_DIR / "evals"
 METRICS = config.PROJECT_ROOT / "METRICS.md"
+SAVED_ANSWERS = config.PROJECT_ROOT / "dashboard" / "saved_answers.json"
 TABLES = (*tools.SQL_TABLES, *tools.FORECAST_TABLES)
 
 # The free plan limits requests per minute, and most questions take two or three.
@@ -249,11 +250,41 @@ def save_metrics(text, path=METRICS):
     path.write_text(f"{metrics.rstrip()}\n\n{section}\n", encoding="utf-8")
 
 
+def save_for_dashboard(questions, tables, log, path=SAVED_ANSWERS):
+    """Save the first answer to every question, right or wrong, for the Ask Basis page."""
+    answers = finished_answers(log)
+    saved = []
+    for question in questions:
+        answer = answers[question.text]
+        saved.append(
+            {
+                "group": question.group,
+                "question": question.text,
+                "text": answer["text"],
+                "status": answer["status"],
+                "right": eval_scoring.score(question, answer["status"], answer["text"]).right,
+                "answered_by": _answered_by(answer),
+                "seconds": answer["seconds"],
+                "sql": answer["sql"],
+            }
+        )
+    newest = tables["storage_weekly"]["period_end"].max()
+    content = {
+        "asked_on": log[-1]["asked_at"][:10],
+        "newest_week": f"{newest:%Y-%m-%d}",
+        "answers": saved,
+    }
+    path.write_text(json.dumps(content, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def main(arguments=None):
     parser = argparse.ArgumentParser(prog="python -m basis.agent.evals", description=__doc__)
     parser.add_argument("--name", required=True, help="a name for this run, such as before")
     parser.add_argument("--data-from", help="use the data of this earlier run, to compare the two")
     parser.add_argument("--save", action="store_true", help="add the scorecard to METRICS.md")
+    parser.add_argument(
+        "--dashboard", action="store_true", help="save the answers for the dashboard"
+    )
     options = parser.parse_args(arguments)
     for name in filter(None, (options.name, options.data_from)):
         if Path(name).name != name or name in (".", ".."):
@@ -283,6 +314,9 @@ def main(arguments=None):
         if options.save:
             save_metrics(text)
             print(f"Added to {METRICS.name}")
+        if options.dashboard:
+            save_for_dashboard(questions, tables, read_log(folder))
+            print(f"Saved {SAVED_ANSWERS}")
     except RuntimeError as error:
         print(f"Stopped: {error}", file=sys.stderr)
         return 1

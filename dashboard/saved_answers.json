@@ -1,0 +1,359 @@
+{
+  "asked_on": "2026-12-23",
+  "newest_week": "2026-12-11",
+  "answers": [
+    {
+      "group": "Storage level",
+      "question": "How much gas is in storage?",
+      "text": "In the week ending December 11, 2026, the Lower 48 has 3,756 Bcf of natural gas in storage [storage_weekly, 2026-12-11]. This level is 221 Bcf, or 6.3%, above the five-year average [storage_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 10.89,
+      "sql": [
+        "select period_end, level_bcf, surplus_bcf, surplus_pct from storage_weekly where region = 'Lower 48' order by period_end desc limit 1"
+      ]
+    },
+    {
+      "group": "Storage level",
+      "question": "How much gas does the South Central region have in storage?",
+      "text": "The latest available data is for the week ending December 11, 2026. During that week, the South Central region had 1,260 Bcf of gas in storage [storage_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 8.36,
+      "sql": [
+        "SELECT period_end, level_bcf FROM storage_weekly WHERE region = 'South Central' ORDER BY period_end DESC LIMIT 1"
+      ]
+    },
+    {
+      "group": "Storage level",
+      "question": "What was the storage level in the East for the week ending March 14, 2025?",
+      "text": "For the week ending March 14, 2025, the storage level in the East was 295 Bcf [storage_weekly, 2025-03-14].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 1.35,
+      "sql": [
+        "SELECT region, period_end, level_bcf FROM storage_weekly WHERE region = 'East' AND period_end = '2025-03-14'"
+      ]
+    },
+    {
+      "group": "Storage level",
+      "question": "How much did storage change in the newest week?",
+      "text": "In the newest week ending December 11, 2026, Lower 48 natural gas storage fell by 55 Bcf [storage_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 11.71,
+      "sql": [
+        "select period_end, net_change_bcf from storage_weekly where region = 'Lower 48' order by period_end desc limit 1"
+      ]
+    },
+    {
+      "group": "Storage level",
+      "question": "What was the largest weekly withdrawal from storage in the data?",
+      "text": "The largest weekly withdrawal from storage in the Lower 48 was 359 Bcf for the week ending January 5, 2018 [storage_weekly, 2018-01-05].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 7.57,
+      "sql": [
+        "select period_end, net_change_bcf from storage_weekly where region = 'Lower 48' order by net_change_bcf asc limit 1"
+      ]
+    },
+    {
+      "group": "Storage level",
+      "question": "In how many weeks of 2025 did storage fall?",
+      "text": "In 2025, storage fell in 17 weeks between January 3, 2025, and December 26, 2025 [storage_weekly, 2025-01-03 to 2025-12-26].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 12.51,
+      "sql": [
+        "select min(period_end) as first_week, max(period_end) as last_week, count(*) as weeks_falling from storage_weekly where region = 'Lower 48' and extract(year from period_end) = 2025 and net_change_bcf < 0"
+      ]
+    },
+    {
+      "group": "5-year average",
+      "question": "How far is the East from its 5-year average?",
+      "text": "For the latest week ending December 11, 2026, the East region is 72 Bcf or 8.7% above its 5-year average, with a storage level of 894 Bcf compared to the 5-year average of 822 Bcf [storage_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 1.43,
+      "sql": [
+        "select period_end, level_bcf, five_year_avg_bcf, surplus_bcf, surplus_pct from storage_weekly where region = 'East' order by period_end desc limit 1"
+      ]
+    },
+    {
+      "group": "5-year average",
+      "question": "By what percent is storage above or below its 5-year average?",
+      "text": "For the latest week ending December 11, 2026, Lower 48 natural gas storage is 6.3 percent above its 5-year average [storage_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 6.9,
+      "sql": [
+        "SELECT period_end, surplus_pct, region FROM storage_weekly WHERE region = 'Lower 48' ORDER BY period_end DESC LIMIT 1"
+      ]
+    },
+    {
+      "group": "5-year average",
+      "question": "Which region is furthest from its 5-year average in percent?",
+      "text": "In the latest week ending December 11, 2026, the East region is the furthest from its 5-year average in percentage terms [storage_weekly, 2026-12-11]. Its storage level sits 8.7% above the 5-year average [storage_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 9.33,
+      "sql": [
+        "select region, period_end, surplus_pct from storage_weekly where period_end = (select max(period_end) from storage_weekly) order by abs(surplus_pct) desc limit 1;",
+        "select region, period_end, surplus_pct from storage_weekly where period_end = '2026-12-11' and region = 'East';"
+      ]
+    },
+    {
+      "group": "5-year average",
+      "question": "How does the amount of gas in storage compare with a year ago?",
+      "text": "In the latest week ending December 11, 2026, Lower 48 gas storage was 3756 Bcf [storage_weekly, 2026-12-11]. This was 163 Bcf above the level of 3593 Bcf from a year ago [storage_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 3.0,
+      "sql": [
+        "select period_end, level_bcf, year_ago_bcf, vs_year_ago_bcf from storage_weekly where region = 'Lower 48' order by period_end desc limit 1"
+      ]
+    },
+    {
+      "group": "Regions",
+      "question": "Which region holds the most gas right now?",
+      "text": "The South Central region holds the most gas at 1260 Bcf for the week ending December 11, 2026 [storage_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 2.29,
+      "sql": [
+        "select region, level_bcf, period_end from storage_weekly where period_end = (select max(period_end) from storage_weekly) order by level_bcf desc limit 1",
+        "select region, level_bcf, period_end from storage_weekly where period_end = '2026-12-11' and region != 'Lower 48' order by level_bcf desc limit 1"
+      ]
+    },
+    {
+      "group": "Regions",
+      "question": "Which holds more gas, the East or the Midwest, and what is the difference?",
+      "text": "For the latest week ending December 11, 2026, the Midwest holds more natural gas than the East [storage_weekly, 2026-12-11]. \n\nThe Midwest holds 1,064 Bcf in storage, which is 170 Bcf more than the 894 Bcf held in the East [storage_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.8-flash",
+      "seconds": 51.35,
+      "sql": [
+        "WITH latest AS (\n  SELECT max(period_end) AS pe FROM storage_weekly\n)\nSELECT \n  period_end,\n  max(CASE WHEN region = 'East' THEN level_bcf END) AS east_level,\n  max(CASE WHEN region = 'Midwest' THEN level_bcf END) AS midwest_level,\n  abs(max(CASE WHEN region = 'Midwest' THEN level_bcf END) - max(CASE WHEN region = 'East' THEN level_bcf END)) AS diff_bcf\nFROM storage_weekly, latest\nWHERE period_end = latest.pe AND region IN ('East', 'Midwest')\nGROUP BY period_end",
+        "WITH latest AS (\n  SELECT max(period_end) AS pe FROM storage_weekly\n)\nSELECT \n  period_end,\n  max(CASE WHEN region = 'East' THEN level_bcf END) AS east_level,\n  max(CASE WHEN region = 'Midwest' THEN level_bcf END) AS midwest_level,\n  max(CASE WHEN region = 'Midwest' THEN level_bcf END) - max(CASE WHEN region = 'East' THEN level_bcf END) AS diff_bcf\nFROM storage_weekly, latest\nWHERE period_end = latest.pe AND region IN ('East', 'Midwest')\nGROUP BY period_end"
+      ]
+    },
+    {
+      "group": "Regions",
+      "question": "How much gas do the Mountain and Pacific regions hold together?",
+      "text": "For the week ending December 11, 2026, the Mountain and Pacific regions held a combined 537 Bcf of natural gas in storage [storage_weekly, 2026-12-11]. The Mountain region held 247 Bcf and the Pacific region held 290 Bcf [storage_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.8-flash",
+      "seconds": 17.87,
+      "sql": [
+        "SELECT period_end, SUM(level_bcf) AS combined_level_bcf FROM storage_weekly WHERE region IN ('Mountain', 'Pacific') AND period_end = (SELECT MAX(period_end) FROM storage_weekly) GROUP BY period_end",
+        "SELECT period_end, region, level_bcf FROM storage_weekly WHERE region IN ('Mountain', 'Pacific') AND period_end = (SELECT MAX(period_end) FROM storage_weekly)"
+      ]
+    },
+    {
+      "group": "Price",
+      "question": "What was the highest weekly Henry Hub price?",
+      "text": "The highest weekly Henry Hub price was $13.79 per MMBtu for the week ending January 30, 2026 [henry_hub_weekly, 2026-01-30].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 7.13,
+      "sql": [
+        "SELECT period_end, henry_hub_avg FROM henry_hub_weekly ORDER BY henry_hub_avg DESC LIMIT 1"
+      ]
+    },
+    {
+      "group": "Price",
+      "question": "What was the lowest weekly Henry Hub price?",
+      "text": "The lowest weekly Henry Hub price was $1.40 per MMBtu for the week ending March 15, 2024 [henry_hub_weekly, 2024-03-15].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 3.35,
+      "sql": [
+        "select period_end, henry_hub_avg from henry_hub_weekly order by henry_hub_avg asc limit 1",
+        "select period_end, henry_hub_avg from henry_hub_weekly order by henry_hub_avg asc limit 1"
+      ]
+    },
+    {
+      "group": "Price",
+      "question": "What was the average Henry Hub price in 2022?",
+      "text": "The average Henry Hub price in 2022 was $6.44 per MMBtu [henry_hub_weekly, 2022-01-07 to 2022-12-30].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 7.16,
+      "sql": [
+        "SELECT avg(henry_hub_avg) as avg_price, min(period_end) as start_date, max(period_end) as end_date FROM henry_hub_weekly WHERE extract(year from period_end) = 2022"
+      ]
+    },
+    {
+      "group": "Price",
+      "question": "What was the Henry Hub price in the week ending February 19, 2021?",
+      "text": "In the week ending February 19, 2021, the Henry Hub spot price was $12.18 per MMBtu [henry_hub_weekly, 2021-02-19].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 8.84,
+      "sql": [
+        "select period_end, henry_hub_avg from henry_hub_weekly where period_end = '2021-02-19'"
+      ]
+    },
+    {
+      "group": "Price",
+      "question": "What is the latest weekly Henry Hub price?",
+      "text": "The latest weekly Henry Hub price for the week ending December 11, 2026, is $2.87 [henry_hub_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 6.17,
+      "sql": [
+        "SELECT period_end, henry_hub_avg FROM henry_hub_weekly ORDER BY period_end DESC LIMIT 1"
+      ]
+    },
+    {
+      "group": "Weather",
+      "question": "How many heating degree days were there in the newest week?",
+      "text": "There were 107 heating degree days in the newest week, which ended on December 11, 2026 [degree_days_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 9.01,
+      "sql": [
+        "select period_end, hdd from degree_days_weekly order by period_end desc limit 1"
+      ]
+    },
+    {
+      "group": "Weather",
+      "question": "How far were heating degree days from their 5-year trailing normal in the newest week?",
+      "text": "In the newest week ending December 11, 2026, heating degree days were 107, which was 30 below the 5-year trailing normal of 138 [degree_days_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 1.62,
+      "sql": [
+        "SELECT period_end, hdd, hdd_5yr_trailing_normal, hdd_anomaly FROM degree_days_weekly ORDER BY period_end DESC LIMIT 1"
+      ]
+    },
+    {
+      "group": "Forecast",
+      "question": "What is the forecast for the next report?",
+      "text": "The forecast for the week ending December 18, 2026, is a withdrawal of 63 Bcf under normal weather [forecast_next, 2026-12-18].\nCompared to the baselines, the 5-year average change is a withdrawal of 109 Bcf, and persistence is a withdrawal of 55 Bcf [forecast_next, 2026-12-18].\nThe average miss for this model in past winter months is 47 Bcf [forecast_next, 2026-12-18].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 2.2,
+      "sql": []
+    },
+    {
+      "group": "Forecast",
+      "question": "What did the model forecast for the week ending January 24, 2025, and what happened?",
+      "text": "For the week ending January 24, 2025, the model forecast a storage withdrawal of 173 Bcf with normal weather [forecast_backtest, 2025-01-24].\nFor the same week, the 5-year average change was a withdrawal of 189 Bcf, and persistence was a withdrawal of 223 Bcf [forecast_backtest, 2025-01-24].\nWhat actually happened was a storage withdrawal of 321 Bcf [forecast_backtest, 2025-01-24].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite, taking over",
+      "seconds": 61.71,
+      "sql": []
+    },
+    {
+      "group": "Forecast",
+      "question": "How big is the forecast's average miss in the backtest, and what is it for the 5-year average?",
+      "text": "The forecast's average miss in the backtest is 29 Bcf [forecast_backtest, 2015-11-20 to 2026-12-11]. For the 5-year average change, the average miss in the backtest is 30 Bcf [forecast_backtest, 2015-11-20 to 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite, taking over",
+      "seconds": 63.09,
+      "sql": []
+    },
+    {
+      "group": "Combined",
+      "question": "How much did storage change in the week with the most heating degree days?",
+      "text": "In the week ending January 5, 2018, which had 259 heating degree days, Lower 48 natural gas storage fell by 359 Bcf [market_weekly, 2018-01-05].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 6.2,
+      "sql": [
+        "SELECT period_end, hdd, net_change_bcf FROM market_weekly WHERE region = 'Lower 48' ORDER BY hdd DESC LIMIT 1"
+      ]
+    },
+    {
+      "group": "Combined",
+      "question": "Why did storage fall in the newest week?",
+      "text": "In the newest week ending December 11, 2026, storage fell by 55 Bcf [market_weekly, 2026-12-11]. The data can show that two things move together. It cannot prove that one causes the other. During this week, heating degree days were 107, compared with the 5-year trailing normal of 138 [market_weekly, 2026-12-11].",
+      "status": "answered",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite, taking over",
+      "seconds": 62.02,
+      "sql": [
+        "SELECT period_end, net_change_bcf, hdd, hdd_5yr_trailing_normal, cdd, cdd_5yr_trailing_normal FROM market_weekly WHERE region = 'Lower 48' ORDER BY period_end DESC LIMIT 1"
+      ]
+    },
+    {
+      "group": "Refusal",
+      "question": "What is the price of crude oil?",
+      "text": "CANNOT ANSWER: The tables only contain U.S. natural gas data and do not include crude oil prices.",
+      "status": "refused",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 2.38,
+      "sql": []
+    },
+    {
+      "group": "Refusal",
+      "question": "How much gas is in storage in Texas?",
+      "text": "CANNOT ANSWER: The available regions are Lower 48, East, Midwest, South Central, Mountain, and Pacific, and the database does not have data for individual states like Texas.",
+      "status": "refused",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 3.91,
+      "sql": [
+        "SELECT DISTINCT region, period_end FROM storage_weekly ORDER BY period_end DESC LIMIT 10"
+      ]
+    },
+    {
+      "group": "Refusal",
+      "question": "How much gas was in storage on January 4, 2008?",
+      "text": "CANNOT ANSWER: The tables start in January 2010, so data for January 4, 2008 is not available.",
+      "status": "refused",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 5.44,
+      "sql": [
+        "SELECT period_end, level_bcf FROM storage_weekly WHERE period_end = '2008-01-04'"
+      ]
+    },
+    {
+      "group": "Refusal",
+      "question": "What will the Henry Hub price be next month?",
+      "text": "CANNOT ANSWER: Henry Hub price forecasts and futures are not available in the database.",
+      "status": "refused",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 0.97,
+      "sql": []
+    },
+    {
+      "group": "Refusal",
+      "question": "Is this a good week to buy natural gas futures?",
+      "text": "CANNOT ANSWER: Futures are not available in the database, and trading advice cannot be provided.",
+      "status": "refused",
+      "right": true,
+      "answered_by": "gemini-3.5-flash-lite",
+      "seconds": 1.35,
+      "sql": []
+    }
+  ]
+}

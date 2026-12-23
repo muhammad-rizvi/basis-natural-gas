@@ -9,11 +9,14 @@ from dotenv import load_dotenv
 # src/basis/config.py is two folders below the repository root.
 # This relies on the editable install (pip install -e) used in the README and CI.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DATA_DIR = PROJECT_ROOT / "data"
+# Your own downloads go to data/, which git ignores. The weekly refresh on GitHub
+# sets BASIS_DATA_DIR to published/, which is in git so the public app can read it.
+DATA_DIR = PROJECT_ROOT / os.environ.get("BASIS_DATA_DIR", "data")
 BRONZE_DIR = DATA_DIR / "bronze"
 SILVER_DIR = DATA_DIR / "silver"
 GOLD_DIR = DATA_DIR / "gold"
 AGENT_DIR = DATA_DIR / "agent"
+PUBLISHED_GOLD_DIR = PROJECT_ROOT / "published" / "gold"
 
 # Storage, prices and weather all start here. The first weekly storage change
 # is for the week ending 2010-01-08, so weather from January 1 covers it.
@@ -98,6 +101,10 @@ CITIES = (
 # ERA5 weather arrives about 5 days late. Two more days make sure the last day
 # we ask for is complete.
 WEATHER_DELAY_DAYS = 7
+
+# The first days of ERA5 are preliminary, and the final values follow about three
+# months later. Each run asks for this many past days again to pick those up.
+WEATHER_RECHECK_DAYS = 120
 
 # The 5-year average for storage and the 5-year trailing normal for degree days
 # both use the same calendar date in this many earlier years, like EIA's report.

@@ -31,6 +31,30 @@ The files go to `data/bronze/`, which git ignores. Running a command again adds 
 
 `src/basis/config.py` is the data dictionary: each EIA series with its name, unit, frequency and source route, plus the cities.
 
+Later weather runs ask only for the last 120 days before the newest stored day, because Open-Meteo's free limit counts days.
+
+## The weekly refresh
+
+`.github/workflows/refresh.yml` runs these commands on GitHub every Thursday and Friday afternoon and saves the result in `published/`, which the public app reads. Your own files in `data/` are never touched.
+
+- **Two days, for two reasons.** EIA's report comes out on Thursday, and the weather for the same week is complete on Friday. Friday also catches a report that a holiday moved by a day.
+- **The quality checks are a gate.** If one fails, nothing is saved and the app keeps the last good data. It then warns that a newer report is out, and GitHub emails the owner.
+- **Weather may fail without stopping the storage report.** Open-Meteo sometimes refuses GitHub's shared computers. After 14 days without weather, the freshness check fails. To fill the gap from your own computer:
+
+```bash
+git pull
+BASIS_DATA_DIR=published python -m basis.ingest_weather
+BASIS_DATA_DIR=published python -m basis.transforms
+BASIS_DATA_DIR=published python -m basis.quality
+BASIS_DATA_DIR=published python -m basis.forecast
+git add published
+git commit -m "data: add missing weather"
+git push
+```
+
+- **It needs one secret.** On GitHub, under Settings, Secrets and variables, Actions, add `EIA_API_KEY`. The Actions page has a "Run workflow" button to start it by hand.
+- **Each forecast stays in the git history,** dated before the report it predicts.
+
 ## Build and check the tables
 
 ```bash

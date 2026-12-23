@@ -29,3 +29,16 @@ jobs:
       # Recalculates the Excel model, so its formulas are tested and not only its layout.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc
       - run: pytest
+
+  # Installs exactly what the public app installs, and opens it with the published data.
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: python -m pip install -r requirements.txt pytest
+      - run: pytest tests/test_dashboard.py tests/test_published.py
