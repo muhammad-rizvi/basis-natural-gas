@@ -6,7 +6,7 @@ from datetime import timedelta
 
 import pandas as pd
 
-from basis import config, quality, transforms
+from basis import config, quality, release_dates, transforms
 
 PUBLISHED = config.PUBLISHED_GOLD_DIR.parent
 
@@ -23,9 +23,12 @@ def test_published_tables_come_from_the_published_downloads_and_pass_every_check
 
 
 def test_the_published_forecast_was_made_before_its_report():
-    upcoming = transforms.load(config.PUBLISHED_GOLD_DIR, ["forecast_next"])["forecast_next"]
-    week = upcoming["period_end"].iloc[0]
-    assert upcoming["last_training_week"].iloc[0] == week - timedelta(days=7)
+    tables = transforms.load(config.PUBLISHED_GOLD_DIR, ["forecast_next", "storage_weekly"])
+    upcoming = tables["forecast_next"].iloc[0]
+    week = upcoming["period_end"]
+    assert week == tables["storage_weekly"]["period_end"].max() + timedelta(days=7)
+    release, _ = release_dates.storage_release(week.date(), is_region=False)
+    assert upcoming["forecast_date"].date() < release
 
 
 def test_pinned_packages_match_pyproject():
