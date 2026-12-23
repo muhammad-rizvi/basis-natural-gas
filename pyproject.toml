@@ -7,6 +7,7 @@ name = "basis"
 version = "0.1.0"
 description = "Natural gas market dashboard and forecast built on public EIA and weather data"
 readme = "README.md"
+license = "MIT"
 # Developed on 3.12. 3.11 is the oldest version we support, and CI tests both.
 requires-python = ">=3.11"
 dependencies = [

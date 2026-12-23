@@ -120,8 +120,8 @@ Read the score with care. The fixes were tuned on the same 30 questions, and one
 You need Python 3.11 or newer and a free [EIA API key](https://www.eia.gov/opendata/).
 
 ```bash
-git clone <this repository's URL>
-cd basis
+git clone https://github.com/muhammad-rizvi/basis-natural-gas
+cd basis-natural-gas
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev]"
@@ -166,3 +166,5 @@ The assistant also needs a free Google key: [set it up](docs/assistant.md#set-it
 [Data](docs/data.md) · [Forecast](docs/forecast.md) · [Excel model](docs/storage-model.md) · [Assistant](docs/assistant.md) · [Dashboard](docs/dashboard.md) · [Every number and its command](METRICS.md)
 
 Weather data by [Open-Meteo](https://open-meteo.com), based on ERA5, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Degree days are computed from it.
+
+The code is under the [MIT license](LICENSE).
