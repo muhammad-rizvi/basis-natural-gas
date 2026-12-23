@@ -157,7 +157,7 @@ def get_llm_settings() -> LlmSettings:
     load_dotenv(PROJECT_ROOT / ".env")
     key = os.environ.get("LLM_API_KEY", "").strip()
     if not key:
-        raise RuntimeError("LLM_API_KEY is not set. Add it to .env. See README, Ask Basis.")
+        raise RuntimeError("LLM_API_KEY is not set. Add it to .env. See docs/assistant.md.")
     chosen = {
         name: os.environ.get(name, "").strip() or default for name, default in LLM_DEFAULTS.items()
     }

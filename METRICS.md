@@ -50,7 +50,7 @@ Measured on 2026-12-22 from the download above plus 3,390 original storage figur
 
 "Actual weather" uses the real weather of the predicted week. It measures the value of a perfect weather forecast and must not be quoted without saying so. The rows with the 5-year trailing normal use only what was public.
 
-Ridge without actual weather was closer than the 5-year average change in 52% of weeks.
+Ridge without actual weather was closer than the 5-year average change in 52% of weeks. Its MAE is 3% lower. With actual weather it is 44% lower.
 
 MAE by calendar year:
 
@@ -72,6 +72,16 @@ MAE by calendar year:
 2015 covers only its last 6 weeks.
 
 EIA later corrected 69 of the 565 original weeks. Without the original figures, the MAE of the 5-year average, ridge with the 5-year trailing normal, and ridge with actual weather was 30.4, 29.4 and 17.0. So the revisions hardly change the scores.
+
+### Live forecasts
+
+Made before EIA's report came out, with `python -m basis.forecast`, and compared with the [report](https://ir.eia.gov/ngs/ngs.html) afterwards. All numbers are in Bcf.
+
+| Week ending | Forecast made | Ridge | 5-year average change | EIA reported | Ridge missed by | 5-year average missed by |
+|---|---|---|---|---|---|---|
+| 2026-12-18 | 2026-12-22 | -63 | -109 | -101 (2026-12-23) | 38 | **8, better** |
+
+Real weather was known for 4 of the week's 7 days. One week is far too few to judge either forecast.
 
 ## Excel storage model
 
@@ -127,3 +137,7 @@ How to read this:
 - **Sending hard questions to the strong model is not shown to help.** On the free plan it answered 2 of 10, because it was too slow or its limit was used up. The small model got 7 of the other 8 right.
 - **The scoring has blind spots.** Reading the "before" answers by hand found two problems that it missed: "30 below normal", and an average over past winters described as "this season so far".
 - **One change came after the "after" run and is not in these scores:** the forecast tool no longer has `normal_weather` in the names of its numbers, which the assistant had repeated as "normal weather".
+
+## Tests
+
+Measured on 2026-12-23 in GitHub Actions, on Python 3.11 and 3.12: 267 passed, none skipped. Command: `pytest`. On a computer without PySpark and Java, 266 pass and the Databricks test is skipped. The Excel tests also need LibreOffice.
