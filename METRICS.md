@@ -89,3 +89,41 @@ Measured on 2026-12-22 at the starting inputs in `models_excel/storage_valuation
 | Best and worst year | $6.12 million (2024-25), -$45.43 million (2022-23) | History R24, R25 |
 
 The prices come from EIA's [bulk download](https://www.eia.gov/opendata/) of its API data, series RNGWHHD, which has the same 4,282 records, 1 blank price and 29 holiday copies as the download above. EIA's spreadsheet of the series (`RNGWHHDd.xls`) leaves out 14 trading days in 2011, so it is not used. To compare the workbook with your own download: `python models_excel/build_storage_model.py --check`. To check the results against a separate calculation: `pytest tests/test_storage_model.py`, which needs LibreOffice.
+
+## AI assistant
+
+Measured on 2026-12-23, on Muhammad's Mac, with data through the week ending 2026-12-11. The same 30 questions were asked before and after the fixes, on the same copy of the data and with the same scoring rules. Commands: `python -m basis.agent.evals --name before`, then `python -m basis.agent.evals --name after --data-from before`. A model does not answer the same way every time, so a new run can score a little differently.
+
+| What | Before | After |
+|---|---|---|
+| Completely right | 28 of 30 | 30 of 30 |
+| Numbers right | 23 of 25 | 25 of 25 |
+| Citations right | 24 of 25 | 25 of 25 |
+| Right region named, or no cause claimed, where tested | 4 of 4 | 4 of 4 |
+| Declined when it should | 5 of 5 | 5 of 5 |
+| Declined when it should not | 1 of 25 | 0 of 25 |
+| Reworded repeats answered from the cache | 3 of 8 | 6 of 8 |
+| Reworded repeats completely right | 8 of 8 | 8 of 8 |
+| Different question wrongly answered from the cache | 0 of 30 | 0 of 30 |
+| Says "normal weather" or "below normal" instead of "5-year trailing normal" (not in the score) | 1 of 30 | **2 of 30, worse** |
+| Average time per new answer | 11.7 seconds | **13.2 seconds, worse** |
+| Slowest new answer | 66.0 seconds | 63.1 seconds |
+| Average cost per new answer, at paid-plan prices (the free plan charges nothing) | $0.00156 | **$0.00277, worse** |
+| Average time of a cached answer | 0.2 seconds | 0.2 seconds |
+
+Which model answered, and how many were completely right:
+
+| Answered by | Before | After |
+|---|---|---|
+| Small model, simple questions | 24 of 25 | 25 of 25 |
+| Strong model, hard questions | none answered | 2 of 2 |
+| Small model, taking over hard questions | 4 of 5 | 3 of 3 |
+
+How to read this:
+
+- **30 of 30 overstates how it does on new questions.** The instructions and the cache limit were changed after seeing the first run, and then tested on the same questions.
+- **Two more right answers can be chance.** "Why did storage fall in the newest week?" failed on 2026-12-22 and passed in the "before" run, with the same instructions.
+- **One of the two gains is not shown to come from the fix.** The sum of Mountain and Pacific was declined by the small model before, and answered by the strong model after.
+- **Sending hard questions to the strong model is not shown to help.** On the free plan it answered 2 of 10, because it was too slow or its limit was used up. The small model got 7 of the other 8 right.
+- **The scoring has blind spots.** Reading the "before" answers by hand found two problems that it missed: "30 below normal", and an average over past winters described as "this season so far".
+- **One change came after the "after" run and is not in these scores:** the forecast tool no longer has `normal_weather` in the names of its numbers, which the assistant had repeated as "normal weather".

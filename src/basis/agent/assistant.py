@@ -19,6 +19,8 @@ MAX_SECONDS = 60  # for each model, over all its rounds
 LAST_STEP = "This is your last turn. Do not call a tool. Answer now from the results you have."
 
 ANSWERED, REFUSED, WITHHELD, FAILED = "answered", "refused", "withheld", "failed"
+STOPPED = "Stopped."
+TOOK_OVER = "The small model took over this hard question."
 
 RULES = f"""You are Basis, an assistant for U.S. natural gas data. Answer only from what the tools
 return, never from memory. Your answer is checked by code, and it is not shown if a rule is broken.
@@ -34,11 +36,15 @@ Rules
 - Round Bcf and degree days to whole numbers, prices to cents, and percentages to one decimal.
 - Write numbers as digits. Write dates in full, like December 11, 2026.
 - "Now", "this week" and "latest" mean the newest week in the table. Say which week that is.
-- If no region is named, use region = 'Lower 48'. Never add up regions together with 'Lower 48'.
-- Weather comparisons are with the "5-year trailing normal". Never write "normal weather"
-  or "above normal". Storage is compared with its "5-year average".
+- If no region is named, use region = 'Lower 48'. It already contains the five regions, so never
+  add it to them. You may add regions to each other, with sum() in SQL.
+- When you compare two numbers, say which way: above or below, more or less, rose or fell. After
+  such a word, leave out the minus sign.
+- Weather comparisons are with the "5-year trailing normal". Never write "normal weather",
+  "above normal" or "below normal". Storage is compared with its "5-year average".
 - For any forecast, call get_forecast. SQL cannot see forecasts. Give the forecast together with
-  five_year_avg_change and average_miss_this_season, and say what each one is.
+  five_year_avg_change, and with its average miss in past years if the result has one. Say what
+  each number is.
 - The data can show that two things move together. It cannot prove that one causes the other. Say so
   when the user asks why.
 - If the tools cannot answer, start with "{guardrails.CANNOT_ANSWER}" and say in one or two
@@ -173,7 +179,8 @@ class Assistant:
         self._gold = tools.GoldTools(gold_dir)
         self._instructions = build_instructions(self._gold.tables)
         self._log = agent_dir / "requests.jsonl"
-        self._cache = cache.SemanticCache(agent_dir / "cache.jsonl", self._version(gold_dir))
+        self.version = self._version(gold_dir)
+        self._cache = cache.SemanticCache(agent_dir / "cache.jsonl", self.version)
 
     def _version(self, gold_dir):
         """Return a fingerprint of the data, the models and the instructions."""
@@ -197,7 +204,7 @@ class Assistant:
         except LlmError as error:
             answer.text = f"The AI provider did not answer. {error}"
         except KeyboardInterrupt:
-            answer.text = "Stopped."
+            answer.text = STOPPED
         if answer.status in (ANSWERED, REFUSED):
             today = datetime.now(UTC).date()
             answer.notes += guardrails.stale_notes(self._gold.tables, today)
@@ -250,7 +257,7 @@ class Assistant:
                 raise
             answer.model = settings.small_model
             answer.steps.append(f"{error}. Switched to {answer.model}")
-            answer.notes.append(f"The small model took over this hard question. {error}")
+            answer.notes.append(f"{TOOK_OVER} {error}")
             self._report(f"{error}. Asking {answer.model}...")
             return run_loop(self._client, answer.model, *parts)
 

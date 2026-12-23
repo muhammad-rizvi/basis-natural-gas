@@ -258,15 +258,19 @@ class GoldTools:
         # Columns that used the week's real weather are left out: nobody has it in advance.
         columns = ["period_end", "forecast_date", *forecast.FORECASTS, "real_weather_days"]
         columns = [name for name in columns if not name.endswith("_actual_weather")]
-        chosen = {name: _plain(row[name]) for name in columns}
+        # The model repeats the names it sees, and "normal weather" is not what this is.
+        chosen = {
+            name.replace("normal_weather", "with_5yr_trailing_normal"): _plain(row[name])
+            for name in columns
+        }
         content = {
             "cite_as": f"[{table}, {chosen['period_end']}]",
             "unit": "Bcf, negative means gas leaves storage",
             "forecast": chosen,
-            "note": "ridge_normal_weather is the main forecast. five_year_avg_change and "
+            "note": "ridge_with_5yr_trailing_normal is the main forecast. It fills days without real "
+            "weather with the 5-year trailing normal. five_year_avg_change and "
             "persistence (same as last week) are the baselines to quote next to it. "
-            "average_miss_this_season is how far ridge_normal_weather was off on average in "
-            "past weeks of this season.",
+            "An average_miss is how far the main forecast was off on average.",
         }
         if table == "forecast_backtest":
             chosen["net_change_bcf"] = _plain(row["net_change_bcf"])
@@ -274,14 +278,18 @@ class GoldTools:
 
         chosen["report_due"] = _plain(charts.storage_report_dates(row["period_end"])[0])
         chosen["days_in_week"] = 7
-        chosen["average_miss_this_season"] = _plain(forecast.typical_miss(results, row))
+        months = (
+            "nov_to_mar" if row["period_end"].month in forecast.HEATING_MONTHS else "apr_to_oct"
+        )
+        miss_name = f"average_miss_{months}_past_years"
+        chosen[miss_name] = _plain(forecast.typical_miss(results, row))
         miss = results[["five_year_avg_change", "ridge_normal_weather"]]
         miss = miss.sub(results["net_change_bcf"], axis=0).abs().mean()
         backtest = {
             "first_week": _plain(results["period_end"].min()),
             "last_week": _plain(results["period_end"].max()),
             "weeks": len(results),
-            "average_miss_ridge_normal_weather": _plain(miss["ridge_normal_weather"]),
+            "average_miss_ridge_with_5yr_trailing_normal": _plain(miss["ridge_normal_weather"]),
             "average_miss_five_year_avg_change": _plain(miss["five_year_avg_change"]),
         }
         cite_as = f"[forecast_backtest, {backtest['first_week']} to {backtest['last_week']}]"

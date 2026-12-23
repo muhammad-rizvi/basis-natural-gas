@@ -165,8 +165,12 @@ def test_forecast_comes_with_baselines_and_its_miss(gold):
     saved = gold.tables["forecast_next"].iloc[0]
     shown = result.content["forecast"]
     assert shown["period_end"] == "2016-07-01"
-    assert shown["ridge_normal_weather"] == pytest.approx(saved["ridge_normal_weather"], abs=0.001)
-    assert {"five_year_avg_change", "persistence", "average_miss_this_season"} <= set(shown)
+    assert shown["ridge_with_5yr_trailing_normal"] == pytest.approx(
+        saved["ridge_normal_weather"], abs=0.001
+    )
+    assert {"five_year_avg_change", "persistence", "average_miss_apr_to_oct_past_years"} <= set(
+        shown
+    )
     assert result.content["backtest"]["weeks"] == 8
     assert result.content["cite_as"] == "[forecast_next, 2016-07-01]"
     assert shown["report_due"] == "2016-07-07"
@@ -180,6 +184,7 @@ def test_naming_the_coming_week_gives_the_same_forecast(gold):
 def test_forecasts_with_actual_weather_are_never_shown(gold):
     for result in (gold.get_forecast(), gold.get_forecast("2016-06-24")):
         assert "actual_weather" not in json.dumps(result.content)
+        assert "normal_weather" not in json.dumps(result.content)
 
 
 def test_past_forecast_shows_what_happened(gold):
@@ -393,7 +398,7 @@ def test_the_log_explains_a_failure(gold_dir, tmp_path):
 
 
 def test_a_correction_lists_what_can_be_cited(gold_dir, tmp_path, gold):
-    change = gold.get_forecast().content["forecast"]["ridge_normal_weather"]
+    change = gold.get_forecast().content["forecast"]["ridge_with_5yr_trailing_normal"]
     text = f"The forecast is {change:.0f} Bcf [{{}}, 2016-07-01]."
     fake = FakeClient(call("get_forecast"), say(text.format("get_forecast")))
     fake.script.append(say(text.format("forecast_next")))
@@ -476,6 +481,8 @@ def test_a_reworded_question_reuses_the_answer(gold_dir, tmp_path, level):
         ("Average price in May 2022?", "Average price in June 2022?"),
         ("How many heating degree days?", "How many cooling degree days?"),
         ("How much gas is in storage?", "How much gas was in storage last year?"),
+        ("How much gas is in storage?", "How much gas is in storage in Texas?"),
+        ("What is the Henry Hub price?", "What will the Henry Hub price be next month?"),
     ],
 )
 def test_similar_questions_with_other_facts_are_never_mixed_up(tmp_path, a, b):

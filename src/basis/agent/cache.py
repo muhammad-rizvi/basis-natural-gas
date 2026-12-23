@@ -17,9 +17,11 @@ import numpy as np
 
 from basis.agent.tools import regions_in
 
-# Not tuned yet. Every request logs its closest match, so real questions can
-# show whether this is too strict or too loose.
-MIN_SIMILARITY = 0.92
+# Set from the first evaluation run, which is little evidence. Seven reworded
+# questions scored 0.837 to 0.974. The closest question that needed another answer
+# ("... in Texas?") scored 0.871, so this limit alone is not enough protection.
+# Too strict costs one request. Too loose gives a wrong answer.
+MIN_SIMILARITY = 0.88
 
 # Words in one group mean the same here. Swapping groups changes the answer.
 KEY_WORDS = {
@@ -33,6 +35,7 @@ KEY_WORDS = {
     "cooling": r"cooling|cdds?|hot\w*|warm\w*",
     "price": r"prices?|cost\w*|henry hub",
     "forecast": r"forecast\w*|predict\w*|expect\w*|next (?:week|report)",
+    "future": r"will|future|tomorrow|next (?:month|year|winter|summer)|coming",
     "average": r"averages?|normal|mean|usual",
     "last year": r"last year|year ago|year earlier",
     "last week": r"last week|previous week|week before",
@@ -42,6 +45,15 @@ KEY_WORDS = {
     "not": r"not|never|without|except|excluding",
     "count": r"how many|how often|number of",
 }
+# Basis has no data by state, so a question about one is never the same question.
+STATES = (
+    r"\b(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|"
+    r"hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|"
+    r"michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|"
+    r"new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|"
+    r"rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|"
+    r"west virginia|wisconsin|wyoming)\b"
+)
 MONTH = (
     r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"
     r"(?:uary|ruary|ch|il|e|y|ust|t|tember|ober|ember)?\b"
@@ -54,6 +66,7 @@ def key_facts(question):
     facts = regions_in(question)
     text = text.replace("lower 48", " ").replace("five", "5")
     facts |= set(re.findall(MONTH, text)) | set(re.findall(r"\d+(?:\.\d+)?", text))
+    facts |= set(re.findall(STATES, text))
     facts |= {name for name, words in KEY_WORDS.items() if re.search(rf"\b(?:{words})\b", text)}
     # Someone who names no region means the total.
     return facts - {"Lower 48"}
