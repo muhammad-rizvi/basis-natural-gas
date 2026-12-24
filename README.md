@@ -10,7 +10,7 @@ The U.S. stores natural gas underground in summer and burns it in winter. Every 
 
 ![Dashboard: gas in storage, the gap to the 5-year average, the weekly change and the price, then every region](docs/screenshots/this_week.png)
 
-*Data through the week ending December 11, 2026. Bcf is a billion cubic feet. Henry Hub is the U.S. benchmark price.*
+*Data through the week ending December 18, 2026. Bcf is a billion cubic feet. Henry Hub is the U.S. benchmark price.*
 
 ## At a glance
 
@@ -20,7 +20,7 @@ The U.S. stores natural gas underground in summer and burns it in winter. Every 
 | Forecast | 578 weekly tests, each using only data that was public at the time. The model barely beats a simple 5-year average: an average miss of 29.5 Bcf against 30.5 |
 | Excel model | Renting a made-up 10 Bcf storage site at average past prices loses $8.0 million. Winter gas must cost $0.83 per MMBtu more than summer gas to break even |
 | AI assistant | 30 of 30 test questions right after fixes, 28 before. The fixes were tested on the same questions, so expect less on new ones |
-| Tests | 276 automated tests on every pull request, all offline |
+| Tests | 277 automated tests on every pull request, all offline |
 
 Every number on this page comes from [METRICS.md](METRICS.md), which lists the command behind it.
 

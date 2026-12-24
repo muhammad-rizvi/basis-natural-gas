@@ -23,7 +23,7 @@ It opens at http://localhost:8501. Press Control-C in the terminal to stop it. I
 - **Valuation only shows what Excel calculated.** The page reads the saved results and does no math, so it cannot disagree with the workbook.
 - **Ask Basis is not a live chat.** The free plan answers only a few hard questions a day, and strangers could use them up. The page shows every test question instead of a chosen few. `python -m basis.agent.evals --name after --dashboard` saves them from a finished run.
 
-Screenshots of the data downloaded on December 22, 2026:
+Screenshots of the data downloaded on December 23, 2026:
 
 ![This week tab: four cards for the Lower 48 and a table of every region](screenshots/this_week.png)
 

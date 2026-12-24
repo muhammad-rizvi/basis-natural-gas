@@ -1,3 +1,4 @@
+import tomllib
 from datetime import date
 
 import pandas as pd
@@ -181,3 +182,10 @@ def test_ask_basis_shows_every_saved_answer(gold, tmp_path, monkeypatch):
     assert not app.exception
     # The dollar sign is escaped, or Markdown could turn prices into a formula.
     assert any("was \\$1.40 per MMBtu" in text.value for text in app.markdown)
+
+
+def test_chart_colors_match_the_page_theme():
+    theme = tomllib.loads((config.PROJECT_ROOT / ".streamlit" / "config.toml").read_text())["theme"]
+    assert theme["backgroundColor"] == charts.BACKGROUND
+    assert theme["textColor"] == charts.INK
+    assert theme["primaryColor"] == charts.BLUE

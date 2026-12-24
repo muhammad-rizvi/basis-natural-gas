@@ -1,10 +1,13 @@
 [theme]
-base = "light"
-primaryColor = "#257de0"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f4f7fb"
-textColor = "#1f2933"
-borderColor = "#dbe2ea"
+base = "dark"
+primaryColor = "#338ced"
+backgroundColor = "#0f151d"
+secondaryBackgroundColor = "#1a2330"
+textColor = "#e6ebf1"
+borderColor = "#2c3848"
+# The small charts in the cards use these two.
+grayColor = "#94a3b5"
+grayBackgroundColor = "#1a2330"
 baseRadius = "0.6rem"
 headingFontSizes = ["2.4rem", "1.5rem", "1.25rem"]
 

@@ -140,4 +140,4 @@ How to read this:
 
 ## Tests
 
-Measured on 2026-12-23 in GitHub Actions, on Python 3.11 and 3.12: 276 passed, none skipped. Command: `pytest`. On a computer without PySpark and Java, 275 pass and the Databricks test is skipped. The Excel tests also need LibreOffice.
+Measured on 2026-12-24 in GitHub Actions, on Python 3.11 and 3.12: 277 passed, none skipped. Command: `pytest`. On a computer without PySpark and Java, 276 pass and the Databricks test is skipped. The Excel tests also need LibreOffice.

@@ -15,13 +15,15 @@ from basis import release_dates
 LOWER_48 = "Lower 48"
 WEEKS_PER_YEAR = 52
 
-BLUE = "#257de0"
-ORANGE = "#f47230"
-GREEN = "#00b894"
-GRAY = "#8a8a8a"
-LIGHT_GRAY = "#d5d5d5"
-RED = "#dc3c3d"
-INK = "#1f2933"
+# Chosen for a dark background. The three series colors stay apart for color-blind readers.
+BLUE = "#338ced"
+ORANGE = "#e76624"
+GREEN = "#00a888"
+GRAY = "#94a3b5"
+FAINT = "#586880"  # for what sits behind the lines: ranges and past bars
+RED = "#eb6263"
+INK = "#e6ebf1"  # chart labels, same as textColor in .streamlit/config.toml
+BACKGROUND = "#0f151d"  # same as backgroundColor there
 
 DATE_AXIS = alt.Axis(
     title="Week ending", format="%b %Y", grid=False, tickCount="month", labelOverlap=True
@@ -144,7 +146,7 @@ def storage_chart(rows):
             ("This year", BLUE),
             ("Last year", ORANGE),
             ("5-year average", GRAY),
-            ("5-year range", LIGHT_GRAY),
+            ("5-year range", FAINT),
         ]
     )
     base = alt.Chart(rows).encode(x=alt.X("period_end:T", axis=DATE_AXIS))
@@ -190,7 +192,7 @@ def weather_chart(rows):
     """
     colors = _colors(
         [
-            ("Net change in storage (Bcf)", LIGHT_GRAY),
+            ("Net change in storage (Bcf)", FAINT),
             ("Heating degree days", ORANGE),
             ("Cooling degree days", BLUE),
         ]
@@ -245,7 +247,7 @@ def forecast_chart(rows):
         "ridge_normal_weather": ("Ridge, 5-year trailing normal weather", BLUE),
         "ridge_actual_weather": ("Ridge, actual weather (not available in advance)", GREEN),
     }
-    colors = _colors([("What happened", LIGHT_GRAY), *lines.values()])
+    colors = _colors([("What happened", FAINT), *lines.values()])
     title = "Net change in storage (Bcf)"
     base = alt.Chart(rows).encode(x=alt.X("period_end:T", axis=DATE_AXIS))
     bars = (
@@ -278,7 +280,7 @@ def forecast_chart(rows):
 
 def price_chart(rows):
     """One dot per week: storage surplus or deficit against the Henry Hub price."""
-    kinds = {"Earlier weeks": LIGHT_GRAY, "Past 52 weeks": BLUE, "Newest week": ORANGE}
+    kinds = {"Earlier weeks": FAINT, "Past 52 weeks": BLUE, "Newest week": ORANGE}
     base = alt.Chart(rows).encode(
         x=alt.X(
             "surplus_bcf:Q",
@@ -295,7 +297,7 @@ def price_chart(rows):
     # One layer per group, so recent weeks are drawn on top of older ones.
     dots = [
         base.transform_filter(alt.datum.when == kind)
-        .mark_circle(size=220 if kind == "Newest week" else 70, opacity=1, stroke="white")
+        .mark_circle(size=220 if kind == "Newest week" else 70, opacity=1, stroke=BACKGROUND)
         .encode(
             color=alt.Color(
                 "when:N",
@@ -334,7 +336,9 @@ def region_chart(newest):
     above = base.transform_filter("datum.surplus_pct >= 0").mark_text(align="left", dx=6)
     below = base.transform_filter("datum.surplus_pct < 0").mark_text(align="right", dx=-6)
     zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=GRAY).encode(x="x:Q")
-    labels = [layer.encode(text="label:N") for layer in (above, below)]
+    labels = [
+        layer.encode(text="label:N", color=alt.value(INK)) for layer in (above, below)
+    ]
     return alt.layer(bars, zero, *labels).properties(height=300)
 
 
