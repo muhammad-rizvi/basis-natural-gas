@@ -4,6 +4,8 @@
 
 **A dashboard, forecast and AI assistant for the U.S. natural gas market, built on free public data.**
 
+**[Open the live dashboard](https://basisnatural.streamlit.app)**. It updates every week. If it is asleep, click the button to wake it.
+
 The U.S. stores natural gas underground in summer and burns it in winter. Every week the government reports how much is left, and that number can move the price of gas. Basis collects those reports along with prices and weather, checks them, forecasts the next report, and answers questions about them in plain English.
 
 ![Dashboard: gas in storage, the gap to the 5-year average, the weekly change and the price, then every region](docs/screenshots/this_week.png)
